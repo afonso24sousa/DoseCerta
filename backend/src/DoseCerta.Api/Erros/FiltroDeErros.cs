@@ -2,6 +2,7 @@
 
 using System.Collections.Frozen;
 using DoseCerta.Api.Contratos.Tomas;
+using DoseCerta.Application.Abstracoes;
 using DoseCerta.Domain.Comum;
 using DoseCerta.Domain.Tempo;
 using Microsoft.AspNetCore.Diagnostics;
@@ -52,6 +53,9 @@ public sealed partial class FiltroDeErros : IExceptionHandler
         [CodigosErro.DocumentoIndisponivel] = StatusCodes.Status503ServiceUnavailable,
         [CodigosErro.ErroInterno] = StatusCodes.Status500InternalServerError,
         [CodigosErro.RegistoImutavel] = StatusCodes.Status405MethodNotAllowed,
+        [CodigosErro.ConflitoDeVersao] = StatusCodes.Status409Conflict,
+        [CodigosErro.MetodoNaoPermitido] = StatusCodes.Status405MethodNotAllowed,
+        [CodigosErro.TipoDeConteudoNaoSuportado] = StatusCodes.Status415UnsupportedMediaType,
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     private static readonly CalendarioLisboa Calendario = new();
@@ -95,6 +99,11 @@ public sealed partial class FiltroDeErros : IExceptionHandler
             DominioException dominio => (
                 EstadoHttp(dominio.Codigo),
                 new ProblemaApi(dominio.Codigo, dominio.Message, Confirmacao: Confirmacao(dominio.Confirmacao))),
+            ConflitoDeVersaoException => (
+                StatusCodes.Status409Conflict,
+                new ProblemaApi(
+                    CodigosErro.ConflitoDeVersao,
+                    "Os dados foram alterados por outra pessoa ao mesmo tempo. Atualize o ecrã e tente novamente.")),
             BadHttpRequestException => (
                 StatusCodes.Status400BadRequest,
                 new ProblemaApi(CodigosErro.ValidacaoInvalida, "O pedido é inválido.")),
