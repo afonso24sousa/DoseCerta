@@ -48,7 +48,7 @@ Alteração de âmbito: a funcionalidade F007 (tarefas de cuidados recorrentes) 
 
 ### 3.1 Autenticação
 
-O início de sessão (OP-02) devolve um token JWT assinado pelo servidor, com validade de 8 horas (RNF-009, RNF-054). Todos os restantes endpoints, exceto o registo (OP-01), exigem o cabeçalho `Authorization: Bearer <token>` (RF-017). O token contém o identificador do Utilizador (`sub`) e o identificador da credencial (`jti`). O término de sessão (OP-03) regista o `jti` e o servidor deixa de aceitar o token (RF-016). A API não aceita tokens expirados, com assinatura alterada ou terminados, e não renova o token: passadas as 8 horas, o Utilizador inicia sessão de novo. As palavras-passe são guardadas apenas como hash com salt (RNF-001), cumprem o RNF-003 e nunca são devolvidas (RF-013); a resposta a credenciais inválidas não indica qual dos dois dados está errado (RF-012).
+O início de sessão (OP-02) devolve um token JWT assinado pelo servidor, com validade de 8 horas (RNF-009, RNF-054). Todos os restantes endpoints, exceto o registo (OP-01), exigem o cabeçalho `Authorization: Bearer <token>` (RF-017). O token contém o identificador do Utilizador (`sub`) e o identificador da credencial (`jti`). O término de sessão (OP-03) regista o `jti` e o servidor deixa de aceitar o token (RF-016). O token contém ainda o carimbo de segurança do Utilizador (`sec`), que muda quando a palavra-passe é alterada (OP-06), pelo que os tokens anteriores deixam de ser aceites. A API não aceita tokens expirados, com assinatura alterada ou terminados, e não renova o token: passadas as 8 horas, o Utilizador inicia sessão de novo. As palavras-passe são guardadas apenas como hash com salt (RNF-001), cumprem o RNF-003 e nunca são devolvidas (RF-013); a resposta a credenciais inválidas não indica qual dos dois dados está errado (RF-012).
 
 ### 3.2 Autorização por papel
 
@@ -78,7 +78,7 @@ Todos os erros usam o mesmo corpo. O campo `campos` só existe nos erros de vali
 |---|---|---|
 | 200, 201, 204 | Sucesso, criado, sem conteúdo | Resposta de sucesso |
 | 400 | Pedido inválido | Dados em falta ou inválidos (RNF-028) |
-| 401 | Não autenticado | Token em falta, expirado, alterado ou terminado; credenciais inválidas no início de sessão (RF-012, RF-016, RF-017) |
+| 401 | Não autenticado | Token em falta, expirado, alterado, terminado ou emitido antes da última alteração da palavra-passe; credenciais inválidas no início de sessão (RF-012, RF-016, RF-017) |
 | 403 | Acesso proibido | Papel insuficiente na ficha (RNF-004); palavra-passe atual incorreta em OP-06 |
 | 404 | Não encontrado | Recurso inexistente ou sem associação à ficha (RNF-005) |
 | 405 | Método não permitido | Tentativa de alterar ou eliminar ocorrências e notas, ou de confirmar compromissos (RF-087, RF-090, RF-091); ver secção 4 |
@@ -343,7 +343,7 @@ Alguns requisitos são cumpridos pelo servidor sem que exista um pedido da API. 
 | Requisitos | RF-015, RNF-001, RNF-003 |
 | Casos de uso | UC-03 |
 
-**Regras:** Exige a palavra-passe atual e a nova (RF-015). A nova palavra-passe cumpre o RNF-003 (pelo menos 8 caracteres, com uma letra e um algarismo) e é guardada apenas como hash com salt (RNF-001). Depois da alteração, o início de sessão exige a nova palavra-passe e a anterior deixa de ser aceite; se a palavra-passe atual estiver errada, a alteração é recusada e a anterior mantém-se (RF-015).
+**Regras:** Exige a palavra-passe atual e a nova (RF-015). A nova palavra-passe cumpre o RNF-003 (pelo menos 8 caracteres, com uma letra e um algarismo) e é guardada apenas como hash com salt (RNF-001). Depois da alteração, o início de sessão exige a nova palavra-passe e a anterior deixa de ser aceite; se a palavra-passe atual estiver errada, a alteração é recusada e a anterior mantém-se (RF-015). Uma alteração bem-sucedida termina também todas as sessões abertas: o servidor renova o carimbo de segurança do Utilizador (`CarimboSeguranca`, copiado para a claim `sec` do token) e qualquer pedido com um token emitido antes da alteração, incluindo os das outras sessões, é recusado com `401` `NAO_AUTENTICADO`; o Utilizador inicia sessão de novo com a nova palavra-passe (RF-016, RF-017). Uma alteração recusada (`400` ou `403`) não termina nenhuma sessão.
 
 **Exemplo de pedido:**
 
