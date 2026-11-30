@@ -45,12 +45,14 @@ public sealed class NotificacoesController : ControllerBase
     [ProducesResponseType(typeof(ProblemaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemaApi), StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> ConsultarHistoricoDeNotificacoes(
-        [FromQuery] DateOnly? de,
-        [FromQuery] DateOnly? ate,
+        [FromQuery] string? de,
+        [FromQuery] string? ate,
         CancellationToken cancelamento)
     {
+        var primeiroDia = DataDeConsulta.Ler(de, "de");
+        var ultimoDia = DataDeConsulta.Ler(ate, "ate");
         var lista = await this.notificacaoService
-            .HistoricoAsync(UtilizadorAutenticado.Id(this.User), de, ate, cancelamento)
+            .HistoricoAsync(UtilizadorAutenticado.Id(this.User), primeiroDia, ultimoDia, cancelamento)
             .ConfigureAwait(false);
         var calendario = this.relogio.Calendario();
         return this.Ok(lista

@@ -51,8 +51,8 @@ public sealed class TomasController : ControllerBase
     [ProducesResponseType(typeof(ProblemaApi), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ListarTomasDaFicha(
         Guid fichaId,
-        [FromQuery] DateOnly? de,
-        [FromQuery] DateOnly? ate,
+        [FromQuery] string? de,
+        [FromQuery] string? ate,
         [FromQuery] EstadoToma? estado,
         [FromQuery] Guid? tratamentoId,
         CancellationToken cancelamento)
@@ -62,8 +62,10 @@ public sealed class TomasController : ControllerBase
             throw ValidacaoException.DoCampo("estado", "Tem de ser Pendente, Confirmada, ConfirmadaComAtraso ou NaoConfirmada.");
         }
 
+        var primeiroDia = DataDeConsulta.Ler(de, "de");
+        var ultimoDia = DataDeConsulta.Ler(ate, "ate");
         var lista = await this.tomaService
-            .ListarAsync(UtilizadorAutenticado.Id(this.User), fichaId, de, ate, estado, tratamentoId, cancelamento)
+            .ListarAsync(UtilizadorAutenticado.Id(this.User), fichaId, primeiroDia, ultimoDia, estado, tratamentoId, cancelamento)
             .ConfigureAwait(false);
         return this.Ok(lista.Select(this.Resposta).ToList());
     }

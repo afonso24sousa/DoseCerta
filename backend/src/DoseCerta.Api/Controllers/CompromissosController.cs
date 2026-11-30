@@ -73,12 +73,14 @@ public sealed class CompromissosController : ControllerBase
     [ProducesResponseType(typeof(ProblemaApi), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ListarCompromissosDaFicha(
         Guid fichaId,
-        [FromQuery] DateOnly? de,
-        [FromQuery] DateOnly? ate,
+        [FromQuery] string? de,
+        [FromQuery] string? ate,
         CancellationToken cancelamento)
     {
+        var primeiroDia = DataDeConsulta.Ler(de, "de");
+        var ultimoDia = DataDeConsulta.Ler(ate, "ate");
         var lista = await this.compromissoService
-            .ListarAsync(UtilizadorAutenticado.Id(this.User), fichaId, de, ate, cancelamento)
+            .ListarAsync(UtilizadorAutenticado.Id(this.User), fichaId, primeiroDia, ultimoDia, cancelamento)
             .ConfigureAwait(false);
         return this.Ok(lista.Select(this.Resposta).ToList());
     }

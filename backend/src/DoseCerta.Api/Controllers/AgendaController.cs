@@ -43,10 +43,11 @@ public sealed class AgendaController : ControllerBase
     [ProducesResponseType(typeof(IReadOnlyList<RespostaItemAgenda>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemaApi), StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> ConsultarAgenda([FromQuery] string? vista, [FromQuery] DateOnly? data, CancellationToken cancelamento)
+    public async Task<IActionResult> ConsultarAgenda([FromQuery] string? vista, [FromQuery] string? data, CancellationToken cancelamento)
     {
+        var dia = DataDeConsulta.Ler(data, "data");
         var itens = await this.agendaService
-            .ConsultarAsync(UtilizadorAutenticado.Id(this.User), vista, data, cancelamento)
+            .ConsultarAsync(UtilizadorAutenticado.Id(this.User), vista, dia, cancelamento)
             .ConfigureAwait(false);
         var calendario = this.relogio.Calendario();
         return this.Ok(itens
