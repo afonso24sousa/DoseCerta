@@ -95,6 +95,9 @@ public sealed partial class FiltroDeErros : IExceptionHandler
             DominioException dominio => (
                 EstadoHttp(dominio.Codigo),
                 new ProblemaApi(dominio.Codigo, dominio.Message, Confirmacao: Confirmacao(dominio.Confirmacao))),
+            BadHttpRequestException when LimiteTamanhoPedido.EPedidoDemasiadoGrande(erro) => (
+                StatusCodes.Status413PayloadTooLarge,
+                LimiteTamanhoPedido.Problema()),
             BadHttpRequestException => (
                 StatusCodes.Status400BadRequest,
                 new ProblemaApi(CodigosErro.ValidacaoInvalida, "O pedido é inválido.")),
