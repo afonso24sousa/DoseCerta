@@ -83,6 +83,7 @@ Todos os erros usam o mesmo corpo. O campo `campos` só existe nos erros de vali
 | 404 | Não encontrado | Recurso inexistente ou sem associação à ficha (RNF-005) |
 | 405 | Método não permitido | Tentativa de alterar ou eliminar ocorrências e notas, ou de confirmar compromissos (RF-087, RF-090, RF-091); ver secção 4 |
 | 409 | Conflito | A operação viola uma regra de negócio, incluindo a confirmação repetida (RF-105) |
+| 429 | Demasiados pedidos | Limite de pedidos de início de sessão excedido (OP-02); inclui o cabeçalho `Retry-After` |
 | 413, 415 | Ficheiro inválido | Mais de 10 MB; formato diferente de PDF, JPG ou PNG (RNF-008) |
 | 500 | Erro interno | Falha inesperada do servidor, não prevista pelas regras de negócio; o corpo é `{"codigo": "ERRO_INTERNO", "mensagem": "Ocorreu um erro inesperado. Tente novamente mais tarde."}`, sem detalhes internos, e a falha fica registada no servidor. Pode ocorrer em qualquer operação e não se repete nas tabelas de erros de cada endpoint |
 | 503 | Serviço indisponível | O ficheiro não pôde ser guardado ou lido (RF-023, RF-053, RF-124) |
@@ -214,7 +215,7 @@ Alguns requisitos são cumpridos pelo servidor sem que exista um pedido da API. 
 | Requisitos | RF-012, RF-017, RNF-009, RNF-054 |
 | Casos de uso | UC-02 |
 
-**Regras:** O token JWT é assinado pelo servidor (RNF-054) e tem validade de 8 horas (RNF-009); `expiraEm` indica o instante de expiração. A resposta a credenciais inválidas é igual para um e-mail inexistente e para uma palavra-passe errada, para não revelar qual dos dois está errado (RF-012). Esta operação é pública, tal como OP-01 (RF-017).
+**Regras:** O token JWT é assinado pelo servidor (RNF-054) e tem validade de 8 horas (RNF-009); `expiraEm` indica o instante de expiração. A resposta a credenciais inválidas é igual para um e-mail inexistente e para uma palavra-passe errada, para não revelar qual dos dois está errado (RF-012). Esta operação é pública, tal como OP-01 (RF-017). Para dificultar a descoberta de palavras-passe por tentativa e erro, o número de pedidos por origem (endereço IP) está limitado por janela de tempo, contando todos os pedidos, certos ou errados: por omissão, 5 pedidos em 60 segundos (`LimiteInicioSessao:MaximoTentativas` e `LimiteInicioSessao:JanelaSegundos`). Os pedidos acima do limite são recusados com `429` `DEMASIADAS_TENTATIVAS` e o cabeçalho `Retry-After` (segundos de espera); passada a janela, o início de sessão volta a funcionar. O limite só se aplica a esta operação e a mensagem não indica se o e-mail tem conta (RF-012).
 
 **Exemplo de pedido:**
 
@@ -241,6 +242,7 @@ Alguns requisitos são cumpridos pelo servidor sem que exista um pedido da API. 
 |---|---|---|
 | 400 | `VALIDACAO_INVALIDA` | Campo em falta ou inválido; a resposta indica o campo e o valor ou formato esperado (RNF-028). |
 | 401 | `CREDENCIAIS_INVALIDAS` | E-mail inexistente ou palavra-passe errada; a mensagem é igual nos dois casos e não indica qual está errado (RF-012). |
+| 429 | `DEMASIADAS_TENTATIVAS` | Limite de pedidos de início de sessão excedido; o cabeçalho `Retry-After` indica os segundos de espera e a mensagem não revela se o e-mail tem conta. |
 
 #### OP-03 Terminar sessão
 

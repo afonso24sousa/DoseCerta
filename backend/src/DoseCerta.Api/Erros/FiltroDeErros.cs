@@ -52,6 +52,7 @@ public sealed partial class FiltroDeErros : IExceptionHandler
         [CodigosErro.DocumentoIndisponivel] = StatusCodes.Status503ServiceUnavailable,
         [CodigosErro.ErroInterno] = StatusCodes.Status500InternalServerError,
         [CodigosErro.RegistoImutavel] = StatusCodes.Status405MethodNotAllowed,
+        [CodigosErro.DemasiadasTentativas] = StatusCodes.Status429TooManyRequests,
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     private static readonly CalendarioLisboa Calendario = new();

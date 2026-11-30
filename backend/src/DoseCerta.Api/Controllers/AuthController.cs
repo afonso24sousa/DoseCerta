@@ -6,6 +6,7 @@ using DoseCerta.Application.Abstracoes;
 using DoseCerta.Application.Contas;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace DoseCerta.Api.Controllers;
 
@@ -61,6 +62,7 @@ public sealed class AuthController : ControllerBase
     /// <returns>200 com o token JWT, o tipo e o instante de expiração.</returns>
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting(OpcoesLimiteInicioSessao.Politica)]
     public async Task<IActionResult> IniciarSessao([FromBody] PedidoLogin pedido, CancellationToken cancelamento)
     {
         ArgumentNullException.ThrowIfNull(pedido);

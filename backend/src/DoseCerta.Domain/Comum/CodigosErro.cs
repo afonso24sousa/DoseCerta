@@ -181,4 +181,9 @@ public static class CodigosErro
     /// As ocorrências e as notas não podem ser alteradas nem eliminadas (405, RF-090, RF-091, RNF-049).
     /// </summary>
     public const string RegistoImutavel = "REGISTO_IMUTAVEL";
+
+    /// <summary>
+    /// Demasiados pedidos de início de sessão num intervalo curto (429, OP-02).
+    /// </summary>
+    public const string DemasiadasTentativas = "DEMASIADAS_TENTATIVAS";
 }
