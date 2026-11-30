@@ -21,7 +21,6 @@ import '../features/medicacao/medicacao_ficha_page.dart';
 import '../features/medicacao/tratamento_page.dart';
 import '../features/medicacao/vista_medicacao.dart';
 import '../features/navegacao/estrutura_navegacao.dart';
-import '../features/navegacao/pagina_provisoria.dart';
 import '../features/notificacoes/notificacoes_page.dart';
 import '../features/pessoas/convidar_pessoa_page.dart';
 import '../features/pessoas/convites_recebidos_page.dart';
