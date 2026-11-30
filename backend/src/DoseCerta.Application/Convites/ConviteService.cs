@@ -143,7 +143,9 @@ public sealed class ConviteService
 
     /// <summary>
     /// OP-09 com <c>cuidadorPrincipal.eu=false</c>: regista, na transação da criação da ficha, o convite para Cuidador principal
-    /// dirigido ao e-mail indicado (RF-025, RF-041). O criador já está associado como Cuidador principal provisório.
+    /// dirigido ao e-mail indicado (RF-025, RF-041). O criador já está associado como Cuidador principal provisório, por isso um
+    /// convite dirigido ao e-mail do próprio criador é recusado com <c>PESSOA_JA_ASSOCIADA</c>, como em OP-19, e a ficha não é
+    /// criada (L-04).
     /// </summary>
     /// <param name="ficha">Ficha acabada de criar.</param>
     /// <param name="criadorId">Utilizador que cria a ficha e convida.</param>
@@ -151,9 +153,16 @@ public sealed class ConviteService
     /// <param name="agoraUtc">Instante da criação, em UTC.</param>
     /// <param name="cancelamento">Token de cancelamento.</param>
     /// <returns>O convite criado.</returns>
+    /// <exception cref="DominioException">Com <see cref="CodigosErro.PessoaJaAssociada"/>, se o e-mail for o de uma pessoa já associada à ficha.</exception>
     public async Task<Convite> ConvidarParaPrincipalAsync(Ficha ficha, Guid criadorId, string email, DateTime agoraUtc, CancellationToken cancelamento)
     {
         ArgumentNullException.ThrowIfNull(ficha);
+        var conta = await this.utilizadores.ObterPorEmailAsync(email, cancelamento).ConfigureAwait(false);
+        if (conta is not null)
+        {
+            ficha.ExigirQueNaoEstaAssociado(conta.Id);
+        }
+
         var convidadoPor = await this.NomeDaContaAsync(criadorId, cancelamento).ConfigureAwait(false);
         return await this.CriarConviteAsync(ficha, email, Papel.Cuidador, paraPrincipal: true, criadorId, convidadoPor, agoraUtc, cancelamento)
             .ConfigureAwait(false);
