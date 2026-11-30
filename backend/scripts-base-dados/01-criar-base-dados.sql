@@ -21,6 +21,7 @@ CREATE TABLE dbo.Utilizador (
   Nome nvarchar(120) NOT NULL,
   Email nvarchar(254) COLLATE Latin1_General_100_CI_AI NOT NULL,
   PalavraPasseHash nvarchar(255) NOT NULL,
+  CarimboSeguranca uniqueidentifier NOT NULL CONSTRAINT DF_Utilizador_CarimboSeguranca DEFAULT '00000000-0000-0000-0000-000000000000',
   CriadoEmUtc datetime2(0) NOT NULL CONSTRAINT DF_Utilizador_CriadoEmUtc DEFAULT SYSUTCDATETIME(),
   CONSTRAINT PK_Utilizador PRIMARY KEY (Id),
   CONSTRAINT UQ_Utilizador_Email UNIQUE (Email)
