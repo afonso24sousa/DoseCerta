@@ -77,8 +77,8 @@ public sealed class CompromissosController : ControllerBase
         [FromQuery] string? ate,
         CancellationToken cancelamento)
     {
-        var primeiroDia = DataDeConsulta.Ler(de, "de");
-        var ultimoDia = DataDeConsulta.Ler(ate, "ate");
+        var primeiroDia = DataDeConsulta.Ler(de, "de", this.Request.Query);
+        var ultimoDia = DataDeConsulta.Ler(ate, "ate", this.Request.Query);
         var lista = await this.compromissoService
             .ListarAsync(UtilizadorAutenticado.Id(this.User), fichaId, primeiroDia, ultimoDia, cancelamento)
             .ConfigureAwait(false);

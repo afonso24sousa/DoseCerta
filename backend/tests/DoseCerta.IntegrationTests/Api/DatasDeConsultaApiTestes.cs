@@ -42,7 +42,7 @@ public class DatasDeConsultaApiTestes
     };
 
     /// <summary>
-    /// Uma data noutro formato ou inexistente dá <c>400 VALIDACAO_INVALIDA</c> com o campo da data e a regra, sem ser interpretada.
+    /// Uma data noutro formato, inexistente ou vazia (<c>de=</c>) dá <c>400 VALIDACAO_INVALIDA</c> com o campo da data e a regra, sem ser interpretada nem ignorada.
     /// </summary>
     /// <param name="caminho">Caminho com os marcadores <c>{ficha}</c> e <c>{valor}</c>.</param>
     /// <param name="campo">Parâmetro de data em teste.</param>
@@ -54,7 +54,7 @@ public class DatasDeConsultaApiTestes
         var (cliente, fichaId) = await this.ClienteComFichaAsync();
         using (cliente)
         {
-            foreach (var valor in new[] { "10-03-2027", "2027-02-30" })
+            foreach (var valor in new[] { "10-03-2027", "2027-02-30", string.Empty })
             {
                 using var resposta = await cliente.GetAsync(Caminho(caminho, fichaId, valor));
 
@@ -85,6 +85,25 @@ public class DatasDeConsultaApiTestes
             using var resposta = await cliente.GetAsync(Caminho(caminho, fichaId, "2027-03-10"));
 
             Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+        }
+    }
+
+    /// <summary>
+    /// Um parâmetro enviado sem valor e sem o sinal de igual (<c>?de</c>) é recusado como o vazio, e a ausência do parâmetro continua a dar <c>200</c>.
+    /// </summary>
+    /// <returns>Uma tarefa assíncrona.</returns>
+    [Fact]
+    public async Task ParametroSemValorDa400EAusenciaDa200()
+    {
+        var (cliente, _) = await this.ClienteComFichaAsync();
+        using (cliente)
+        {
+            using var semValor = await cliente.GetAsync("api/v1/notificacoes?de");
+            using var ausente = await cliente.GetAsync("api/v1/notificacoes");
+
+            Assert.Equal(HttpStatusCode.BadRequest, semValor.StatusCode);
+            Assert.Equal("VALIDACAO_INVALIDA", await ClienteApi.CodigoErroAsync(semValor));
+            Assert.Equal(HttpStatusCode.OK, ausente.StatusCode);
         }
     }
 

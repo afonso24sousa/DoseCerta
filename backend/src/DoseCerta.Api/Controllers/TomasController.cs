@@ -62,8 +62,8 @@ public sealed class TomasController : ControllerBase
             throw ValidacaoException.DoCampo("estado", "Tem de ser Pendente, Confirmada, ConfirmadaComAtraso ou NaoConfirmada.");
         }
 
-        var primeiroDia = DataDeConsulta.Ler(de, "de");
-        var ultimoDia = DataDeConsulta.Ler(ate, "ate");
+        var primeiroDia = DataDeConsulta.Ler(de, "de", this.Request.Query);
+        var ultimoDia = DataDeConsulta.Ler(ate, "ate", this.Request.Query);
         var lista = await this.tomaService
             .ListarAsync(UtilizadorAutenticado.Id(this.User), fichaId, primeiroDia, ultimoDia, estado, tratamentoId, cancelamento)
             .ConfigureAwait(false);

@@ -91,8 +91,8 @@ public sealed class RegistosController : ControllerBase
             throw ValidacaoException.DoCampo("tipo", "É obrigatório e tem de ser Ocorrencia ou Nota.");
         }
 
-        var primeiroDia = DataDeConsulta.Ler(de, "de");
-        var ultimoDia = DataDeConsulta.Ler(ate, "ate");
+        var primeiroDia = DataDeConsulta.Ler(de, "de", this.Request.Query);
+        var ultimoDia = DataDeConsulta.Ler(ate, "ate", this.Request.Query);
         var utilizadorId = UtilizadorAutenticado.Id(this.User);
         var registos = tipo == TipoRegisto.Nota
             ? await this.ocorrenciaService.ConsultarNotasAsync(utilizadorId, fichaId, primeiroDia, ultimoDia, cancelamento).ConfigureAwait(false)

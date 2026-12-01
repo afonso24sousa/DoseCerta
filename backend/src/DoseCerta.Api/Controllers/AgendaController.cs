@@ -45,7 +45,7 @@ public sealed class AgendaController : ControllerBase
     [ProducesResponseType(typeof(ProblemaApi), StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> ConsultarAgenda([FromQuery] string? vista, [FromQuery] string? data, CancellationToken cancelamento)
     {
-        var dia = DataDeConsulta.Ler(data, "data");
+        var dia = DataDeConsulta.Ler(data, "data", this.Request.Query);
         var itens = await this.agendaService
             .ConsultarAsync(UtilizadorAutenticado.Id(this.User), vista, dia, cancelamento)
             .ConfigureAwait(false);

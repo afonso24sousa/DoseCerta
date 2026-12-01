@@ -2,6 +2,8 @@
 
 using DoseCerta.Api.Controllers;
 using DoseCerta.Domain.Comum;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Primitives;
 
 namespace DoseCerta.UnitTests.Api;
 
@@ -56,5 +58,40 @@ public class DataDeConsultaTestes
         var campo = Assert.Single(erro.Campos);
         Assert.Equal("ate", campo.Campo);
         Assert.Equal("Tem de ser uma data válida no formato AAAA-MM-DD.", campo.Regra);
+    }
+
+    /// <summary>
+    /// Com a consulta do pedido, um parâmetro que não foi enviado devolve <see langword="null"/>.
+    /// </summary>
+    [Fact]
+    public void ParametroForaDaConsultaDevolveNulo()
+    {
+        var consulta = new QueryCollection(new Dictionary<string, StringValues> { ["ate"] = "2027-03-10" });
+
+        Assert.Null(DataDeConsulta.Ler(null, "de", consulta));
+    }
+
+    /// <summary>
+    /// Um parâmetro enviado vazio (<c>de=</c>), que o ASP.NET Core liga como <see langword="null"/>, é recusado com o campo.
+    /// </summary>
+    [Fact]
+    public void ParametroVazioNaConsultaDaValidacaoInvalida()
+    {
+        var consulta = new QueryCollection(new Dictionary<string, StringValues> { ["de"] = string.Empty });
+
+        var erro = Assert.Throws<ValidacaoException>(() => DataDeConsulta.Ler(null, "de", consulta));
+
+        Assert.Equal("de", Assert.Single(erro.Campos).Campo);
+    }
+
+    /// <summary>
+    /// Um parâmetro enviado com uma data válida é lido.
+    /// </summary>
+    [Fact]
+    public void ParametroComDataValidaNaConsultaELido()
+    {
+        var consulta = new QueryCollection(new Dictionary<string, StringValues> { ["de"] = "2027-03-10" });
+
+        Assert.Equal(new DateOnly(2027, 3, 10), DataDeConsulta.Ler("2027-03-10", "de", consulta));
     }
 }

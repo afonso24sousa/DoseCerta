@@ -49,8 +49,8 @@ public sealed class NotificacoesController : ControllerBase
         [FromQuery] string? ate,
         CancellationToken cancelamento)
     {
-        var primeiroDia = DataDeConsulta.Ler(de, "de");
-        var ultimoDia = DataDeConsulta.Ler(ate, "ate");
+        var primeiroDia = DataDeConsulta.Ler(de, "de", this.Request.Query);
+        var ultimoDia = DataDeConsulta.Ler(ate, "ate", this.Request.Query);
         var lista = await this.notificacaoService
             .HistoricoAsync(UtilizadorAutenticado.Id(this.User), primeiroDia, ultimoDia, cancelamento)
             .ConfigureAwait(false);
