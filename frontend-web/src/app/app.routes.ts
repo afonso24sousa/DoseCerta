@@ -48,8 +48,7 @@ export const routes: Routes = [
       {
         path: 'agenda',
         title: 'Agenda · DoseCerta',
-        data: { titulo: 'Agenda' },
-        loadComponent: emConstrucao,
+        loadComponent: () => import('./features/agenda/agenda.page').then((m) => m.AgendaPage),
       },
       {
         path: 'convites',
@@ -60,8 +59,8 @@ export const routes: Routes = [
       {
         path: 'notificacoes',
         title: 'Notificações · DoseCerta',
-        data: { titulo: 'Notificações' },
-        loadComponent: emConstrucao,
+        loadComponent: () =>
+          import('./features/notificacoes/notificacoes.page').then((m) => m.NotificacoesPage),
       },
     ],
   },

@@ -7,14 +7,19 @@ import '../avisos_locais/avisos_locais_service.dart';
 import '../avisos_locais/permissao_notificacoes.dart';
 import '../avisos_locais/sincronizador_calendario.dart';
 import '../avisos_locais/tomas_sincronizadas_store.dart';
+import '../data/agenda_repositorio.dart';
 import '../data/auth_repositorio.dart';
 import '../data/calendario_repositorio.dart';
+import '../data/compromissos_repositorio.dart';
 import '../data/conta_repositorio.dart';
 import '../data/convites_repositorio.dart';
 import '../data/documentos_repositorio.dart';
 import '../data/dominios_repositorio.dart';
 import '../data/fichas_repositorio.dart';
+import '../data/lista_diaria_repositorio.dart';
+import '../data/notificacoes_repositorio.dart';
 import '../data/pessoas_repositorio.dart';
+import '../data/registos_repositorio.dart';
 import '../data/tomas_repositorio.dart';
 import '../data/tratamentos_repositorio.dart';
 import 'api_client.dart';
@@ -91,6 +96,11 @@ final pessoasRepositorioProvider = Provider<PessoasRepositorio>(
   (ref) => PessoasRepositorio(ref.watch(apiClientProvider)),
 );
 
+/// Repositório das ocorrências e notas partilhadas (OP-46 a OP-49).
+final registosRepositorioProvider = Provider<RegistosRepositorio>(
+  (ref) => RegistosRepositorio(ref.watch(apiClientProvider)),
+);
+
 /// Repositório dos convites (OP-19 a OP-22).
 final convitesRepositorioProvider = Provider<ConvitesRepositorio>(
   (ref) => ConvitesRepositorio(ref.watch(apiClientProvider)),
@@ -101,9 +111,24 @@ final tomasRepositorioProvider = Provider<TomasRepositorio>(
   (ref) => TomasRepositorio(ref.watch(apiClientProvider)),
 );
 
+/// Repositório da lista de tarefas diária (OP-50).
+final listaDiariaRepositorioProvider = Provider<ListaDiariaRepositorio>(
+  (ref) => ListaDiariaRepositorio(ref.watch(apiClientProvider)),
+);
+
 /// Repositório do calendário de tomas para o dispositivo (OP-34).
 final calendarioRepositorioProvider = Provider<CalendarioRepositorio>(
   (ref) => CalendarioRepositorio(ref.watch(apiClientProvider)),
+);
+
+/// Repositório dos compromissos (OP-41 a OP-44).
+final compromissosRepositorioProvider = Provider<CompromissosRepositorio>(
+  (ref) => CompromissosRepositorio(ref.watch(apiClientProvider)),
+);
+
+/// Repositório da agenda (OP-45).
+final agendaRepositorioProvider = Provider<AgendaRepositorio>(
+  (ref) => AgendaRepositorio(ref.watch(apiClientProvider)),
 );
 
 /// Agendador dos avisos no sistema operativo (os testes substituem-no por um falso).
@@ -137,4 +162,9 @@ final sincronizadorCalendarioProvider = Provider<SincronizadorCalendario>(
     avisos: ref.watch(avisosLocaisServiceProvider),
     relogio: ref.watch(relogioProvider),
   ),
+);
+
+/// Repositório do histórico de notificações (OP-51).
+final notificacoesRepositorioProvider = Provider<NotificacoesRepositorio>(
+  (ref) => NotificacoesRepositorio(ref.watch(apiClientProvider)),
 );

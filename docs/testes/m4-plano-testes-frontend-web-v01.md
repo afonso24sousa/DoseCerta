@@ -159,7 +159,7 @@ O Regulamento Interno do Grupo (secção 11.5) indica que os testes unitários e
 | Sistema | Windows ou Linux | `ubuntu-latest` (GitHub Actions) | Computador com 8 GB de RAM (CR5) |
 | Node.js e gestor de pacotes | Node.js 20 LTS, npm com `package-lock.json` (`npm ci`) | Igual | - |
 | Aplicação | `ng serve` em `https://localhost:4200`, com o proxy `/api` (`proxy.conf.json` ou `proxy.local.conf.json`) | Build servida localmente com o mesmo proxy | Build de produção no mesmo domínio da API |
-| Backend | Backend local (`https://localhost:7180`) ou contentores de `deploy/azure/docker-compose.yml` | Contentores do backend (API e SQL Server 2022) criados e destruídos em cada execução | Ambiente de demonstração (CR1), `https://dosecerta.spaincentral.cloudapp.azure.com` |
+| Backend | Backend local (`https://localhost:7180`) ou contentores de `deploy/azure/docker-compose.yml` | Contentores do backend (API e SQL Server 2022) criados e destruídos em cada execução | Ambiente de demonstração (CR1), `https://dosecerta.belgiumcentral.cloudapp.azure.com` |
 | Navegador | Google Chrome estável (CR5) | Chrome do Cypress, em modo sem interface | Google Chrome estável (CR5) |
 | Rede | Sem limitação | Sem limitação | Perfil CR3 (10/5 Mbit/s, 50 ms) nas medições de desempenho |
 | Testes de sistema | Cypress `<versão a confirmar>` | Igual, com vídeos e capturas das falhas como artefactos | - |

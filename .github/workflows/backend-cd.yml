@@ -1,5 +1,5 @@
 # Pipeline de publicação contínua do backend no ambiente de demonstração (Issue I040).
-# Publica em https://dosecerta.spaincentral.cloudapp.azure.com depois de cada execução da backend-ci
+# Publica em https://dosecerta.belgiumcentral.cloudapp.azure.com depois de cada execução da backend-ci
 # concluída com sucesso sobre a main. Se a backend-ci falhar (ou for cancelada), este job não corre.
 # Também pode ser lançada à mão (workflow_dispatch), só sobre a main.
 # Segredos no environment "demonstracao" (GitHub Secrets). Descrição: docs/ci-cd/m3-descricao-pipeline-ci-cd-v02.md.
@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  DOMINIO: dosecerta.spaincentral.cloudapp.azure.com
+  DOMINIO: dosecerta.belgiumcentral.cloudapp.azure.com
   UTILIZADOR_SSH: dosecerta
   PASTA_APP: /srv/dosecerta/app
 
@@ -39,7 +39,7 @@ jobs:
       || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     environment:
       name: demonstracao
-      url: https://dosecerta.spaincentral.cloudapp.azure.com
+      url: https://dosecerta.belgiumcentral.cloudapp.azure.com
 
     steps:
       - name: Obter o código verificado pela backend-ci
