@@ -233,7 +233,8 @@ void main() {
         await esperarPor(tester, find.text('Análises ao sangue'));
 
         await tocar(tester, find.text('Análises ao sangue'));
-        await esperarPor(tester, find.text('Remover compromisso'));
+        // O botão fica no fim do formulário: num ecrã pequeno só existe depois de deslocar (tocarNoFim).
+        await esperarPor(tester, find.text('Editar compromisso'));
         await tocarNoFim(tester, find.text('Remover compromisso'));
         await esperarPor(tester, find.widgetWithText(FilledButton, 'Remover'));
         await tocar(tester, find.widgetWithText(FilledButton, 'Remover'));
@@ -656,28 +657,65 @@ void main() {
 
         await entrarComo(tester, rui);
         await tocar(tester, find.byTooltip('Notificações'));
-        await esperarPor(tester, find.text('Compromisso próximo'));
-        expect(find.text('Nova ocorrência'), findsOneWidget);
-        expect(find.text('Convite recebido'), findsOneWidget);
-        for (var i = 1; i < ordem.length; i++) {
+        await esperarPor(tester, find.text(ordem.first));
+        // Num ecrã pequeno (emulador da CI), os últimos cartões só são construídos depois de deslocar a lista: percorre
+        // a lista vertical de cima para baixo e compara cada cartão com o anterior no mesmo frame (o anterior continua
+        // construído na margem da lista fora do ecrã).
+        final lista = find.byWidget(
+          tester.widget<Scrollable>(
+            find
+                .ancestor(
+                  of: find.text(ordem.first),
+                  matching: find.byWidgetPredicate(
+                    (w) =>
+                        w is Scrollable &&
+                        w.axisDirection == AxisDirection.down,
+                  ),
+                )
+                .first,
+          ),
+        );
+        for (var i = 0; i < ordem.length; i++) {
+          final rotulo = ordem[i];
+          await tester.scrollUntilVisible(
+            find.text(rotulo),
+            100,
+            scrollable: lista,
+          );
+          expect(find.text(rotulo), findsOneWidget);
+          if (i > 0) {
+            expect(find.text(ordem[i - 1]), findsOneWidget);
+            expect(
+              topo(tester, find.text(ordem[i - 1])),
+              lessThan(topo(tester, find.text(rotulo))),
+              reason: '«${ordem[i - 1]}» antes de «$rotulo»',
+            );
+          }
+          final cartao = find.ancestor(
+            of: find.text(rotulo),
+            matching: find.byType(Card),
+          );
           expect(
-            topo(tester, find.text(ordem[i - 1])),
-            lessThan(topo(tester, find.text(ordem[i]))),
-            reason: '«${ordem[i - 1]}» antes de «${ordem[i]}»',
+            find.descendant(
+              of: cartao,
+              matching: find.textContaining(
+                RegExp(
+                  r'^\d{2}/\d{2}/\d{4} \d{2}:\d{2} · Maria Fictícia Santos$',
+                ),
+              ),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: cartao,
+              matching: find.textContaining(
+                RegExp(r'^E-mail (enviado|pendente|não entregue)$'),
+              ),
+            ),
+            findsOneWidget,
           );
         }
-        expect(
-          find.textContaining(
-            RegExp(r'^\d{2}/\d{2}/\d{4} \d{2}:\d{2} · Maria Fictícia Santos$'),
-          ),
-          findsNWidgets(3),
-        );
-        expect(
-          find.textContaining(
-            RegExp(r'^E-mail (enviado|pendente|não entregue)$'),
-          ),
-          findsNWidgets(3),
-        );
       },
     );
 
