@@ -74,6 +74,37 @@ public class LimiteInicioSessaoApiTestes
     }
 
     /// <summary>
+    /// Esgotar o limite de uma conta não afeta outra conta, nem os inícios de sessão certos, a partir da mesma origem.
+    /// </summary>
+    /// <returns>Uma tarefa assíncrona.</returns>
+    [Fact]
+    public async Task LimiteNaoAfetaOutrasContasNemInicioDeSessaoCerto()
+    {
+        using var api = this.ApiComLimite(2, 60);
+        using var cliente = api.CreateClient();
+        var (emailA, _) = await ClienteApi.CriarContaAsync(cliente);
+        var (emailB, _) = await ClienteApi.CriarContaAsync(cliente);
+
+        for (var i = 0; i < 2; i++)
+        {
+            using var falhada = await cliente.PostAsJsonAsync("api/v1/auth/login", new { email = emailA, palavraPasse = "Errada123" });
+            Assert.Equal(HttpStatusCode.Unauthorized, falhada.StatusCode);
+        }
+
+        using var bloqueadaA = await cliente.PostAsJsonAsync("api/v1/auth/login", new { email = emailA.ToUpperInvariant(), palavraPasse = "Errada123" });
+        Assert.Equal(HttpStatusCode.TooManyRequests, bloqueadaA.StatusCode);
+
+        for (var i = 0; i < 4; i++)
+        {
+            using var certaB = await cliente.PostAsJsonAsync("api/v1/auth/login", new { email = emailB, palavraPasse = ClienteApi.PalavraPasse });
+            Assert.Equal(HttpStatusCode.OK, certaB.StatusCode);
+        }
+
+        using var falhadaB = await cliente.PostAsJsonAsync("api/v1/auth/login", new { email = emailB, palavraPasse = "Errada123" });
+        Assert.Equal(HttpStatusCode.Unauthorized, falhadaB.StatusCode);
+    }
+
+    /// <summary>
     /// Passada a janela, o início de sessão com credenciais válidas volta a funcionar.
     /// </summary>
     /// <returns>Uma tarefa assíncrona.</returns>

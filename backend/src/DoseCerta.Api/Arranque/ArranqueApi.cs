@@ -3,7 +3,6 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Threading.RateLimiting;
 using DoseCerta.Api.Erros;
 using DoseCerta.Api.Processos;
 using DoseCerta.Api.Saude;
@@ -17,7 +16,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
@@ -59,24 +57,9 @@ public static class ArranqueApi
         servicos.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
-        // Limite de pedidos de início de sessão (OP-02) por origem; os valores vêm da configuração.
+        // Limite das tentativas falhadas de início de sessão (OP-02) por IP e e-mail; os valores vêm da configuração.
         servicos.Configure<OpcoesLimiteInicioSessao>(builder.Configuration.GetSection(OpcoesLimiteInicioSessao.Seccao));
-        servicos.AddRateLimiter(o =>
-        {
-            o.OnRejected = EscreverLimiteExcedidoAsync;
-            o.AddPolicy(OpcoesLimiteInicioSessao.Politica, contexto =>
-            {
-                var opcoes = contexto.RequestServices.GetRequiredService<IOptions<OpcoesLimiteInicioSessao>>().Value;
-                return RateLimitPartition.GetFixedWindowLimiter(
-                    contexto.Connection.RemoteIpAddress?.ToString() ?? "desconhecida",
-                    _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = opcoes.MaximoTentativas,
-                        Window = TimeSpan.FromSeconds(opcoes.JanelaSegundos),
-                        QueueLimit = 0,
-                    });
-            });
-        });
+        servicos.AddSingleton<LimitadorInicioSessao>();
 
         servicos.AddExceptionHandler<FiltroDeErros>();
         servicos.AddProblemDetails();
@@ -136,7 +119,6 @@ public static class ArranqueApi
 
         // Todos os pedidos por HTTPS; os pedidos HTTP são redirecionados (RNF-002).
         app.UseHttpsRedirection();
-        app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();
 
@@ -156,18 +138,6 @@ public static class ArranqueApi
         await using var ambito = app.Services.CreateAsyncScope();
         var contexto = ambito.ServiceProvider.GetRequiredService<DoseCertaDbContext>();
         await contexto.Database.MigrateAsync().ConfigureAwait(false);
-    }
-
-    private static async ValueTask EscreverLimiteExcedidoAsync(OnRejectedContext contexto, CancellationToken cancelamento)
-    {
-        var resposta = contexto.HttpContext.Response;
-        resposta.StatusCode = FiltroDeErros.EstadoHttp(CodigosErro.DemasiadasTentativas);
-        var espera = contexto.Lease.TryGetMetadata(MetadataName.RetryAfter, out var intervalo)
-            ? (int)Math.Ceiling(intervalo.TotalSeconds)
-            : 60;
-        resposta.Headers.RetryAfter = espera.ToString(CultureInfo.InvariantCulture);
-        var mensagem = $"Demasiadas tentativas de início de sessão. Aguarde {espera} segundos e tente novamente.";
-        await resposta.WriteAsJsonAsync(new ProblemaApi(CodigosErro.DemasiadasTentativas, mensagem), cancelamento).ConfigureAwait(false);
     }
 
     private static Task EscreverSaudeAsync(HttpContext contexto, HealthReport relatorio)

@@ -3,7 +3,7 @@
 namespace DoseCerta.Api.Seguranca;
 
 /// <summary>
-/// Limite de pedidos de início de sessão (OP-02) por origem, lido da secção <c>LimiteInicioSessao</c> da configuração.
+/// Limite de tentativas falhadas de início de sessão (OP-02) por IP e e-mail, lido da secção <c>LimiteInicioSessao</c> da configuração.
 /// </summary>
 public sealed class OpcoesLimiteInicioSessao
 {
@@ -13,12 +13,7 @@ public sealed class OpcoesLimiteInicioSessao
     public const string Seccao = "LimiteInicioSessao";
 
     /// <summary>
-    /// Nome da política de limitação aplicada à OP-02.
-    /// </summary>
-    public const string Politica = "InicioSessao";
-
-    /// <summary>
-    /// Gets or sets o número máximo de pedidos de início de sessão por janela e por origem.
+    /// Gets or sets o número máximo de tentativas falhadas por janela, por IP e e-mail.
     /// </summary>
     public int MaximoTentativas { get; set; } = 5;
 
