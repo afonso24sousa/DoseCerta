@@ -18,7 +18,7 @@
 
 Este manual permite a um avaliador instalar, configurar, executar e verificar o backend do DoseCerta (API REST em ASP.NET Core 8 com SQL Server 2022) num computador limpo, com Windows ou Linux, sem ajuda do grupo. Cobre a versão v0.3.0-m3, com as funcionalidades F001 a F011, sem a F007 (notas de release, `docs/releases/m3-notas-release-backend-v01.md`). Os frontends web e mobile são acrescentados em m4, numa nova versão deste manual.
 
-O backend também está publicado num ambiente de demonstração, em https://dosecerta.spaincentral.cloudapp.azure.com. Essa publicação é automática e está descrita na descrição da pipeline CI/CD (`docs/ci-cd/m3-descricao-pipeline-ci-cd-v03.md`, secção 10), que este manual não repete. Para usar só o ambiente de demonstração, basta a secção 10.2 deste manual (collection Postman contra o URL público).
+O backend também está publicado num ambiente de demonstração, em https://dosecerta.belgiumcentral.cloudapp.azure.com. Essa publicação é automática e está descrita na descrição da pipeline CI/CD (`docs/ci-cd/m3-descricao-pipeline-ci-cd-v03.md`, secção 10), que este manual não repete. Para usar só o ambiente de demonstração, basta a secção 10.2 deste manual (collection Postman contra o URL público).
 
 Convenções:
 

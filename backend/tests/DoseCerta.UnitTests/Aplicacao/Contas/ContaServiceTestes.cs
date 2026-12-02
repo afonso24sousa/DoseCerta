@@ -121,6 +121,26 @@ public class ContaServiceTestes
     }
 
     /// <summary>
+    /// RF-015: só uma alteração bem-sucedida renova o carimbo de segurança; as recusadas mantêm-no.
+    /// </summary>
+    /// <returns>Uma tarefa assíncrona.</returns>
+    [Fact]
+    public async Task SoAlteracaoBemSucedidaRenovaOCarimbo()
+    {
+        var carimbo = this.ana.CarimboSeguranca;
+
+        await Assert.ThrowsAsync<ValidacaoException>(() =>
+            this.servico.AlterarPalavraPasseAsync(this.ana.Id, "Segura123", "semnumeros", CancellationToken.None));
+        await Assert.ThrowsAsync<DominioException>(() =>
+            this.servico.AlterarPalavraPasseAsync(this.ana.Id, "Errada123", "MaisSegura456", CancellationToken.None));
+        Assert.Equal(carimbo, this.ana.CarimboSeguranca);
+
+        await this.servico.AlterarPalavraPasseAsync(this.ana.Id, "Segura123", "MaisSegura456", CancellationToken.None);
+
+        Assert.NotEqual(carimbo, this.ana.CarimboSeguranca);
+    }
+
+    /// <summary>
     /// RF-015 CA2: uma nova palavra-passe que não cumpre o RNF-003 é recusada.
     /// </summary>
     /// <returns>Uma tarefa assíncrona.</returns>
