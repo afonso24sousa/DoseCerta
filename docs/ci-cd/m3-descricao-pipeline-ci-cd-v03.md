@@ -198,10 +198,10 @@ Os números, os commits, as datas, as ligações e os excertos dos logs estão n
 
 | Elemento | Valor |
 |---|---|
-| URL público | **https://dosecerta.spaincentral.cloudapp.azure.com** |
-| Verificação do estado | https://dosecerta.spaincentral.cloudapp.azure.com/saude (resposta `{"estado":"Saudavel","verificacoes":{"baseDados":"Saudavel"}}`) |
+| URL público | **https://dosecerta.belgiumcentral.cloudapp.azure.com** |
+| Verificação do estado | https://dosecerta.belgiumcentral.cloudapp.azure.com/saude (resposta `{"estado":"Saudavel","verificacoes":{"baseDados":"Saudavel"}}`) |
 | Prefixo da API | `/api/v1` |
-| Servidor | Máquina virtual Azure, Ubuntu 24.04, região Spain Central, 2 vCPU e 8 GB, sempre ativa (RNF-030) |
+| Servidor | Máquina virtual Azure, Ubuntu 24.04, região Belgium Central, 2 vCPU e 8 GB, sempre ativa (RNF-030) |
 | Firewall do Azure | Portas 22 (SSH), 80 e 443 abertas; a porta 1433 não está aberta |
 | Contentores (Docker Compose, projeto `dosecerta-demo`) | `caddy` (HTTPS com certificado automático; HTTP redirecionado para HTTPS com 308, RNF-002); `api` (ASP.NET Core 8, porta 8080 só na rede interna do Docker); `sqlserver` (SQL Server 2022, edição `Developer`, porta 1433 só em `127.0.0.1` da VM) |
 | Dados persistentes | Volume `sql-dados` (ficheiros do SQL Server), volume `caddy-dados` (certificados) e pasta `/srv/dosecerta/documentos` (documentos carregados, fora do conteúdo servido pela API, RNF-007) |
@@ -296,7 +296,7 @@ As contas seguintes são criadas pelo `02-dados-iniciais-ficticios.sql`. Todos o
 | Joana Fictícia | `joana@exemplo.pt` | `Demo2026x` | Cuidadora principal provisória da ficha de Alberto Fictício Costa |
 | Carlos Fictício | `carlos@exemplo.pt` | `Demo2026x` | Com um convite pendente para ser Cuidador principal da ficha de Alberto Fictício Costa |
 
-Há também um convite pendente para `joao@exemplo.pt`, endereço ainda sem conta (RF-044). Para iniciar sessão: `POST https://dosecerta.spaincentral.cloudapp.azure.com/api/v1/auth/login` com `{"email":"ana@exemplo.pt","palavraPasse":"Demo2026x"}`. As contas podem ser alteradas por quem usa a demonstração; a situação inicial só é reposta se a base de dados for recriada.
+Há também um convite pendente para `joao@exemplo.pt`, endereço ainda sem conta (RF-044). Para iniciar sessão: `POST https://dosecerta.belgiumcentral.cloudapp.azure.com/api/v1/auth/login` com `{"email":"ana@exemplo.pt","palavraPasse":"Demo2026x"}`. As contas podem ser alteradas por quem usa a demonstração; a situação inicial só é reposta se a base de dados for recriada.
 
 ### 10.6 Tratamento de falhas
 
@@ -317,9 +317,9 @@ Estado da publicação: as execuções n.º 1 a 8 da `backend-cd` (de 2026-10-23
 As evidências reais estão no relatório `m3-relatorio-evidencias-pipeline-ci-cd-v01.md` (Issue I050), com o número, o commit, a data e a ligação de cada execução:
 
 - A execução da `backend-cd` com sucesso: n.º 9, `workflow_dispatch` na `main`, commit `7bf212c`, 2026-11-03, com o separador Summary (URL e commit) e o Deployment do environment `demonstracao`. As execuções n.º 1 a 8, sem sucesso no passo `Verificar os segredos`, documentam a falha da secção 10.6.
-- A resposta de `https://dosecerta.spaincentral.cloudapp.azure.com/saude` (HTTP 200, `{"estado":"Saudavel","verificacoes":{"baseDados":"Saudavel"}}`) e o redirecionamento `308 Permanent Redirect` do HTTP para HTTPS.
+- A resposta de `https://dosecerta.belgiumcentral.cloudapp.azure.com/saude` (HTTP 200, `{"estado":"Saudavel","verificacoes":{"baseDados":"Saudavel"}}`) e o redirecionamento `308 Permanent Redirect` do HTTP para HTTPS.
 - A publicação ignorada quando a CI não termina com sucesso: lançar a `backend-ci` na `main` com `workflow_dispatch` e cancelá-la; a `backend-cd` desencadeada fica com o job *Skipped*. O resultado `failure` é tratado da mesma forma, porque a condição só aceita `success` (secção 10.2). Evidência: a `backend-ci` n.º 59, cancelada, e a `backend-cd` n.º 10, com o job *Skipped* (2026-11-03).
-- A porta 1433 fechada para fora (`Test-NetConnection dosecerta.spaincentral.cloudapp.azure.com -Port 1433` com `TcpTestSucceeded : False`).
+- A porta 1433 fechada para fora (`Test-NetConnection dosecerta.belgiumcentral.cloudapp.azure.com -Port 1433` com `TcpTestSucceeded : False`).
 - A execução da collection Postman `m3-collection-postman-v02` (Issue I041) contra o URL público, com o ambiente `m3-ambiente-publico-postman-v01`. Os relatórios do `newman` estão em `m3-s06-i050-newman-publico-20261103.html` e `.xml`.
 
 ### 10.8 Administração
@@ -328,7 +328,7 @@ Só os elementos do grupo administram a VM, cada um com a sua chave pessoal; a c
 
 - Estado e logs: `cd /srv/dosecerta/app/deploy/azure && docker compose ps && docker compose logs --tail 100 api`.
 - Publicação manual na VM: `bash /srv/dosecerta/app/deploy/azure/publicar.sh` (usa o `.env` da última publicação).
-- SQL Server Management Studio por túnel SSH, sem abrir a porta 1433: no PC, `ssh -N -L 14330:127.0.0.1:1433 <utilizador>@dosecerta.spaincentral.cloudapp.azure.com` e, no SSMS, `localhost,14330`, autenticação SQL Server com o `sa`, *Encryption* obrigatória e *Trust server certificate* marcado.
+- SQL Server Management Studio por túnel SSH, sem abrir a porta 1433: no PC, `ssh -N -L 14330:127.0.0.1:1433 <utilizador>@dosecerta.belgiumcentral.cloudapp.azure.com` e, no SSMS, `localhost,14330`, autenticação SQL Server com o `sa`, *Encryption* obrigatória e *Trust server certificate* marcado.
 
 ## 11. Rastreabilidade
 
@@ -343,7 +343,7 @@ Só os elementos do grupo administram a VM, cada um com a sua chave pessoal; a c
 
 | Critério de aceitação da I040 | Onde é cumprido |
 |---|---|
-| O backend responde em https://dosecerta.spaincentral.cloudapp.azure.com, incluindo o `/saude` | Secções 10.1 e 10.3 (passo 7); evidência na secção 10.7 |
+| O backend responde em https://dosecerta.belgiumcentral.cloudapp.azure.com, incluindo o `/saude` | Secções 10.1 e 10.3 (passo 7); evidência na secção 10.7 |
 | A base de dados de demonstração é criada pelas migrações e tem só dados fictícios | Secção 10.4 |
 | A publicação é automática depois de cada integração na `main` com a `backend-ci` terminada com sucesso, e não acontece quando a CI falha | Secções 3 e 10.2; evidência na secção 10.7 |
 | Nenhum segredo fica no repositório; os segredos ficam em GitHub Secrets | Secção 8 |
