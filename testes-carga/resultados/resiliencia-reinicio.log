@@ -1,0 +1,6 @@
+13:26:24 UTC  Toma Grave prevista às 12:59 (Lisboa); instante-limite dos Cuidadores às 13:29:00
+13:26:25 UTC  Backend parado (antes do instante-limite)
+13:26:25 UTC  Backend parado durante o instante-limite; volta 454 s depois de agora
+13:34:03 UTC  Backend de volta (/saude 200)
+13:34:03 UTC  Notificação criada 0 s depois do reinício: TomaEmAtraso criadaEm 2026-12-02T13:34:02+00:00; 1 notificação(ões) desta toma
+13:35:40 UTC  Verificação na base de dados (dbo.Notificacao com ReferenciaId = toma): 1 notificação TomaEmAtraso para ana@exemplo.pt, InstanteLimiteUtc 13:29:00, CriadaEmUtc 13:34:02; a linha final do script falhou só na escrita na consola (codificação do Windows, corrigida)

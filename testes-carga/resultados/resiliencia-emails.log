@@ -1,0 +1,9 @@
+12:42:17 UTC  Início do teste de resiliência contra https://localhost (SMTP desligado)
+12:42:18 UTC  Contas fictícias, ficha e associação do Rui como Cuidador criadas
+12:42:18 UTC  N1 registada pela Ana
+12:42:23 UTC  RF-141: notificação N1 no histórico do Rui = True; e-mail = Pendente
+12:42:23 UTC  Notificações do Rui: [{"tipo": "NovaOcorrencia", "email": "Pendente", "criadaEm": "2026-12-02T12:42:18+00:00"}, {"tipo": "ConviteRecebido", "email": "Pendente", "criadaEm": "2026-12-02T12:42:18+00:00"}]
+12:42:23 UTC  N1: e-mail None -> Pendente (t0 + 5 s)
+12:48:25 UTC  N2 registada pela Ana (SMTP ainda desligado)
+12:48:25 UTC  N2: e-mail None -> Pendente (t0 + 366 s)
+12:57:47 UTC  N1: e-mail Pendente -> NaoEntregue (t0 + 928 s)

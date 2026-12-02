@@ -1,0 +1,8 @@
+13:08:35 UTC  Início do teste de resiliência contra https://localhost (SMTP desligado)
+13:08:36 UTC  Contas fictícias, ficha e associação do Rui como Cuidador criadas
+13:09:16 UTC  CA2: ocorrência registada pela Ana com o SMTP desligado
+13:10:01 UTC  CA2: e-mail da notificação = Pendente depois da 1.ª tentativa (SMTP desligado)
+13:10:01 UTC  CA2: SMTP ligado antes do 1.º reenvio
+13:10:01 UTC  CA2: e-mail None -> Pendente (t0 + 45 s)
+13:14:48 UTC  CA2: e-mail Pendente -> Enviado (t0 + 332 s)
+13:14:48 UTC  Resultado CA2: e-mail = Enviado (esperado Enviado no reenvio seguinte)
