@@ -102,6 +102,30 @@ public class FichaServiceTestes
     }
 
     /// <summary>
+    /// L-04: o convite para Cuidador principal dirigido ao e-mail do próprio criador é recusado com PESSOA_JA_ASSOCIADA, como em
+    /// OP-19, e nada é confirmado: nem a ficha nem o convite.
+    /// </summary>
+    /// <returns>Uma tarefa assíncrona.</returns>
+    [Fact]
+    public async Task ConviteDoProprioCriadorParaPrincipalERecusado()
+    {
+        var criadora = new Utilizador("Ana Fictícia", "ana@exemplo.pt", "hash-ficticio", Agora);
+        this.repositorios.Utilizadores.Add(criadora);
+
+        var erro = await Assert.ThrowsAsync<DominioException>(() => this.servico.CriarAsync(
+            criadora.Id,
+            Dados(),
+            propria: false,
+            new DefinicaoPrincipal(false, " ANA@exemplo.pt "),
+            Array.Empty<DocumentoSubmetido>(),
+            CancellationToken.None));
+
+        Assert.Equal(CodigosErro.PessoaJaAssociada, erro.Codigo);
+        Assert.Empty(this.repositorios.Convites);
+        Assert.Equal(0, this.unidadeDeTrabalho.Confirmadas);
+    }
+
+    /// <summary>
     /// RF-030: a ficha própria tem o criador como titular e Cuidador principal, sem precisar de cuidadorPrincipal.
     /// </summary>
     /// <returns>Uma tarefa assíncrona.</returns>
