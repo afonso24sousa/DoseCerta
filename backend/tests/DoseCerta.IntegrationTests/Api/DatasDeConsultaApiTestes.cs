@@ -107,6 +107,26 @@ public class DatasDeConsultaApiTestes
         }
     }
 
+    /// <summary>
+    /// OP-50 (I046, fora do âmbito da I083): uma data noutro formato dá <c>400</c>, mas <c>data=</c> vazio conta como omitido e dá
+    /// <c>200</c> com a lista do dia de hoje, como regista a documentação da API (secção 3.3 e OP-50).
+    /// </summary>
+    /// <returns>Uma tarefa assíncrona.</returns>
+    [Fact]
+    public async Task ListaDiariaRecusaFormatoETrataVazioComoOmitido()
+    {
+        var (cliente, _) = await this.ClienteComFichaAsync();
+        using (cliente)
+        {
+            using var formatoErrado = await cliente.GetAsync("api/v1/lista-diaria?data=10-03-2027");
+            using var vazio = await cliente.GetAsync("api/v1/lista-diaria?data=");
+
+            Assert.Equal(HttpStatusCode.BadRequest, formatoErrado.StatusCode);
+            Assert.Equal("VALIDACAO_INVALIDA", await ClienteApi.CodigoErroAsync(formatoErrado));
+            Assert.Equal(HttpStatusCode.OK, vazio.StatusCode);
+        }
+    }
+
     private static string Caminho(string modelo, Guid fichaId, string valor)
     {
         return modelo.Replace("{ficha}", fichaId.ToString(), StringComparison.Ordinal).Replace("{valor}", valor, StringComparison.Ordinal);
