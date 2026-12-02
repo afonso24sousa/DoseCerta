@@ -18,6 +18,11 @@ namespace DoseCerta.Infrastructure.Seguranca;
 /// </summary>
 public sealed class JwtTokenService : ITokenService
 {
+    /// <summary>
+    /// Nome da claim com o carimbo de segurança do Utilizador.
+    /// </summary>
+    public const string NomeClaimCarimbo = "sec";
+
     private readonly OpcoesJwt opcoes;
     private readonly JwtSecurityTokenHandler manipulador = new() { MapInboundClaims = false };
 
@@ -56,6 +61,7 @@ public sealed class JwtTokenService : ITokenService
             {
                 new Claim(JwtRegisteredClaimNames.Sub, utilizador.Id.ToString()),
                 new Claim(JwtRegisteredClaimNames.Jti, jti.ToString()),
+                new Claim(NomeClaimCarimbo, utilizador.CarimboSeguranca.ToString()),
             }),
         };
 

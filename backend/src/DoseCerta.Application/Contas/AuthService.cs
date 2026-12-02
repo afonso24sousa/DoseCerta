@@ -157,13 +157,22 @@ public sealed class AuthService
     }
 
     /// <summary>
-    /// Indica se a credencial continua aceite, isto é, se a sessão não foi terminada (RF-016, RF-017).
+    /// Indica se a credencial continua aceite: a sessão não foi terminada e o token foi emitido depois da última
+    /// alteração da palavra-passe, isto é, traz o carimbo de segurança atual do Utilizador (RF-015, RF-016, RF-017).
     /// </summary>
     /// <param name="jti">Identificador da credencial.</param>
+    /// <param name="utilizadorId">Identificador do Utilizador.</param>
+    /// <param name="carimbo">Carimbo de segurança do token; <see langword="null"/> se o token não o tiver.</param>
     /// <param name="cancelamento">Token de cancelamento.</param>
     /// <returns><see langword="true"/> se a credencial for aceite.</returns>
-    public async Task<bool> CredencialAceiteAsync(Guid jti, CancellationToken cancelamento)
+    public async Task<bool> CredencialAceiteAsync(Guid jti, Guid utilizadorId, Guid? carimbo, CancellationToken cancelamento)
     {
-        return !await this.sessoesRevogadas.EstaRevogadaAsync(jti, cancelamento).ConfigureAwait(false);
+        if (await this.sessoesRevogadas.EstaRevogadaAsync(jti, cancelamento).ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        var utilizador = await this.utilizadores.ObterPorIdAsync(utilizadorId, cancelamento).ConfigureAwait(false);
+        return utilizador is not null && carimbo == utilizador.CarimboSeguranca;
     }
 }

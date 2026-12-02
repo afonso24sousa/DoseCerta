@@ -182,6 +182,38 @@ public class ContaApiTestes
     }
 
     /// <summary>
+    /// OP-06, RF-016, RF-017: uma alteração recusada não termina sessões; a bem-sucedida recusa com 401 todos os
+    /// tokens anteriores, incluindo os de outras sessões, e o início de sessão com a nova palavra-passe funciona.
+    /// </summary>
+    /// <returns>Uma tarefa assíncrona.</returns>
+    [Fact]
+    public async Task AlterarPalavraPasseRevogaAsSessoesAnteriores()
+    {
+        var utilizador = await ClienteApi.NovoUtilizadorAutenticadoAsync(this.fabrica);
+        using var sessaoA = utilizador.Cliente;
+        using var sessaoB = this.fabrica.CreateClient();
+        sessaoB.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await ClienteApi.IniciarSessaoAsync(sessaoB, utilizador.Email));
+
+        using var recusada = await sessaoA.PutAsJsonAsync("api/v1/conta/palavra-passe", new { palavraPasseAtual = "Errada123", palavraPasseNova = "MaisSegura456" });
+        using var aposRecusada = await sessaoB.GetAsync(new Uri("api/v1/conta", UriKind.Relative));
+        using var alterada = await sessaoA.PutAsJsonAsync("api/v1/conta/palavra-passe", new { palavraPasseAtual = ClienteApi.PalavraPasse, palavraPasseNova = "MaisSegura456" });
+        using var antigaA = await sessaoA.GetAsync(new Uri("api/v1/conta", UriKind.Relative));
+        using var antigaB = await sessaoB.GetAsync(new Uri("api/v1/conta", UriKind.Relative));
+        var novoToken = await ClienteApi.IniciarSessaoAsync(sessaoB, utilizador.Email, "MaisSegura456");
+        using var pedidoNovo = new HttpRequestMessage(HttpMethod.Get, new Uri("api/v1/conta", UriKind.Relative));
+        pedidoNovo.Headers.Authorization = new AuthenticationHeaderValue("Bearer", novoToken);
+        using var comNovoToken = await sessaoB.SendAsync(pedidoNovo);
+
+        Assert.Equal(HttpStatusCode.Forbidden, recusada.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, aposRecusada.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, alterada.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, antigaA.StatusCode);
+        Assert.Equal("NAO_AUTENTICADO", await ClienteApi.CodigoErroAsync(antigaA));
+        Assert.Equal(HttpStatusCode.Unauthorized, antigaB.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, comNovoToken.StatusCode);
+    }
+
+    /// <summary>
     /// OP-03 e RF-016: depois de terminar a sessão, o mesmo token é recusado com 401.
     /// </summary>
     /// <returns>Uma tarefa assíncrona.</returns>
