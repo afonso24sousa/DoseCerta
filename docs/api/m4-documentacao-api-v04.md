@@ -520,6 +520,7 @@ A criação é atómica: se um documento não puder ser guardado, a ficha não �
 |---|---|---|
 | 400 | `VALIDACAO_INVALIDA` | Campo em falta ou inválido, por exemplo data de nascimento futura, valor fora das listas fechadas, categoria de documento em falta ou diferente das três previstas (campo `documentos[i].categoria`), parte `dados` em falta ou com JSON inválido (campo `dados`) ou `cuidadorPrincipal` em falta numa ficha de terceiro; a resposta indica o campo e a regra violada (RF-020, RF-022, RF-024, RNF-028). |
 | 401 | `NAO_AUTENTICADO` | Pedido sem token, com token expirado (RNF-009), alterado ou terminado (RF-016, RF-017). |
+| 409 | `PESSOA_JA_ASSOCIADA` | Numa ficha de terceiro com `cuidadorPrincipal.eu=false`, o e-mail indicado é o do próprio criador, que já fica associado à ficha; a ficha não é criada (como em OP-19). |
 | 409 | `FICHA_PROPRIA_JA_EXISTE` | O Utilizador já tem uma ficha própria; a criação é recusada (RF-031). |
 | 413 | `FICHEIRO_DEMASIADO_GRANDE` | Ficheiro com mais de 10 MB (RNF-008). |
 | 415 | `FORMATO_NAO_SUPORTADO` | Formato diferente de PDF, JPG ou PNG (RNF-008). |
