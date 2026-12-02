@@ -103,25 +103,66 @@ public class LimiteTamanhoPedidoTestes
     }
 
     /// <summary>
-    /// D1 (I085): no multipart enviado por blocos, a exceção do Kestrel chega ao estado do modelo embrulhada numa
-    /// <see cref="ValueProviderException"/>; a resposta continua a ser 413.
+    /// D1 (I085): um formulário multipart enviado por blocos (sem <c>Content-Length</c>) cujo corpo o servidor recusa por
+    /// exceder o limite responde 413, sem chegar ao endpoint (antes respondia 400).
     /// </summary>
+    /// <returns>Uma tarefa assíncrona.</returns>
     [Fact]
-    public void RespostaValidacaoComCorpoDemasiadoGrandeEmbrulhadoDa413()
+    public async Task FormularioPorBlocosAcimaDoLimiteDa413SemChegarAoEndpoint()
     {
-        var estado = new ModelStateDictionary();
-        estado.AddModelError(
-            string.Empty,
-            new ValueProviderException(
-                "Failed to read the request form. Request body too large.",
-                new BadHttpRequestException("Request body too large.", StatusCodes.Status413PayloadTooLarge)),
-            new EmptyModelMetadataProvider().GetMetadataForType(typeof(object)));
-        var contexto = new ActionContext(new DefaultHttpContext(), new RouteData(), new ActionDescriptor(), estado);
+        var contexto = new DefaultHttpContext();
+        contexto.Request.ContentType = "multipart/form-data; boundary=limite";
+        contexto.Request.Body = new CorpoQueFalha(
+            new BadHttpRequestException("Request body too large.", StatusCodes.Status413PayloadTooLarge));
+        contexto.Response.Body = new MemoryStream();
+        var chegou = false;
 
-        var resultado = Assert.IsType<ObjectResult>(RespostaValidacaoModelo.Criar(contexto));
+        await LimiteTamanhoPedido.VerificarAsync(contexto, _ =>
+        {
+            chegou = true;
+            return Task.CompletedTask;
+        });
 
-        Assert.Equal(StatusCodes.Status413PayloadTooLarge, resultado.StatusCode);
-        Assert.Equal(CodigosErro.FicheiroDemasiadoGrande, Assert.IsType<ProblemaApi>(resultado.Value).Codigo);
+        Assert.False(chegou);
+        Assert.Equal(StatusCodes.Status413PayloadTooLarge, contexto.Response.StatusCode);
+        contexto.Response.Body.Position = 0;
+        using var json = await JsonDocument.ParseAsync(contexto.Response.Body);
+        Assert.Equal(CodigosErro.FicheiroDemasiadoGrande, json.RootElement.GetProperty("codigo").GetString());
+    }
+
+    /// <summary>
+    /// D1 (I085): um formulário por blocos dentro do limite segue para o endpoint com o formulário já lido, e um formulário
+    /// com outro erro de leitura segue também, para ser tratado a jusante como antes.
+    /// </summary>
+    /// <returns>Uma tarefa assíncrona.</returns>
+    [Fact]
+    public async Task FormularioPorBlocosDentroDoLimiteOuComOutroErroSegue()
+    {
+        var valido = new DefaultHttpContext();
+        valido.Request.ContentType = "multipart/form-data; boundary=limite";
+        valido.Request.Body = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(
+            "--limite\r\nContent-Disposition: form-data; name=\"nome\"\r\n\r\nAna\r\n--limite--\r\n"));
+        string? nome = null;
+
+        await LimiteTamanhoPedido.VerificarAsync(valido, async c =>
+        {
+            nome = (await c.Request.ReadFormAsync())["nome"];
+        });
+
+        var comErro = new DefaultHttpContext();
+        comErro.Request.ContentType = "multipart/form-data; boundary=limite";
+        comErro.Request.Body = new CorpoQueFalha(new BadHttpRequestException("Bad request.", StatusCodes.Status400BadRequest));
+        var chegou = false;
+
+        await LimiteTamanhoPedido.VerificarAsync(comErro, _ =>
+        {
+            chegou = true;
+            return Task.CompletedTask;
+        });
+
+        Assert.Equal("Ana", nome);
+        Assert.True(chegou);
+        Assert.Equal(StatusCodes.Status200OK, comErro.Response.StatusCode);
     }
 
     /// <summary>
@@ -137,5 +178,43 @@ public class LimiteTamanhoPedidoTestes
         Assert.False(LimiteTamanhoPedido.EPedidoDemasiadoGrande(
             new ValueProviderException("form", new BadHttpRequestException("Bad request.", StatusCodes.Status400BadRequest))));
         Assert.False(LimiteTamanhoPedido.EPedidoDemasiadoGrande(null));
+    }
+
+    /// <summary>
+    /// Corpo de pedido que falha ao ser lido, como o Kestrel quando o corpo excede o limite.
+    /// </summary>
+    private sealed class CorpoQueFalha(Exception erro) : Stream
+    {
+        public override bool CanRead => true;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => false;
+
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override int Read(byte[] buffer, int offset, int count) => throw erro;
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            Task.FromException<int>(erro);
+
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            ValueTask.FromException<int>(erro);
+
+        public override void Flush()
+        {
+        }
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 }

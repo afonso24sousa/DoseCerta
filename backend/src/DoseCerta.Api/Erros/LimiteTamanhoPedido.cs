@@ -52,9 +52,12 @@ public static class LimiteTamanhoPedido
     }
 
     /// <summary>
-    /// Middleware: recusa com 413, antes de ler o corpo, um pedido cujo <c>Content-Length</c> excede o limite. Os pedidos sem
-    /// <c>Content-Length</c> (por blocos) são recusados pelo servidor ao ler o corpo, e o erro é traduzido pelo
-    /// <see cref="FiltroDeErros"/> e pela <see cref="RespostaValidacaoModelo"/>.
+    /// Middleware: recusa com 413, antes de ler o corpo, um pedido cujo <c>Content-Length</c> excede o limite. Num formulário
+    /// enviado por blocos (sem <c>Content-Length</c>), lê o formulário aqui: se o servidor recusar o corpo por exceder o
+    /// limite, responde 413. Isto é necessário porque, quando o MVC lê o formulário, guarda o erro no estado do modelo só
+    /// como mensagem (sem a exceção), e a resposta seria 400. O formulário lido fica guardado no pedido e é reutilizado pelo
+    /// MVC e pelos controladores; os outros erros de leitura seguem para o pipeline como antes. Nos restantes pedidos por
+    /// blocos, o erro é traduzido pelo <see cref="FiltroDeErros"/> e pela <see cref="RespostaValidacaoModelo"/>.
     /// </summary>
     /// <param name="contexto">Contexto do pedido.</param>
     /// <param name="seguinte">Restante pipeline.</param>
@@ -66,11 +69,37 @@ public static class LimiteTamanhoPedido
 
         if (contexto.Request.ContentLength > TamanhoMaximoBytes)
         {
-            contexto.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
-            await contexto.Response.WriteAsJsonAsync(Problema(), contexto.RequestAborted).ConfigureAwait(false);
+            await ResponderAsync(contexto).ConfigureAwait(false);
             return;
         }
 
+        if (contexto.Request.ContentLength is null && contexto.Request.HasFormContentType)
+        {
+            try
+            {
+                await contexto.Request.ReadFormAsync(contexto.RequestAborted).ConfigureAwait(false);
+            }
+            catch (IOException erro) when (EPedidoDemasiadoGrande(erro))
+            {
+                await ResponderAsync(contexto).ConfigureAwait(false);
+                return;
+            }
+            catch (IOException)
+            {
+                // Outro erro de leitura: a leitura falhada fica guardada no pedido e é tratada a jusante, como antes.
+            }
+            catch (InvalidDataException)
+            {
+                // Formulário mal formado: tratado a jusante, como antes.
+            }
+        }
+
         await seguinte(contexto).ConfigureAwait(false);
+    }
+
+    private static async Task ResponderAsync(HttpContext contexto)
+    {
+        contexto.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
+        await contexto.Response.WriteAsJsonAsync(Problema(), contexto.RequestAborted).ConfigureAwait(false);
     }
 }
