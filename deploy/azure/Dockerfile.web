@@ -1,0 +1,11 @@
+# Frontend web (Angular) servido pelo Caddy no ambiente de demonstração (Issue I040).
+# Contexto de construção: frontend-web/ (ver docker-compose.yml). O Caddyfile entra por volume.
+FROM node:20 AS construir
+WORKDIR /app
+COPY package.json package-lock.json .npmrc ./
+RUN npm ci
+COPY . .
+RUN npx ng build --configuration production
+
+FROM caddy:2
+COPY --from=construir /app/dist/dosecerta-web/browser /srv/web
