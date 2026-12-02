@@ -421,6 +421,32 @@ void main() {
     );
 
     testWidgets(
+      'TS-M-F009-05 recusa a nota sem descrição (só espaços) junto ao campo e não a regista (RF-091, RNF-028)',
+      (tester) async {
+        final ana = await contaNaApi('m-f009-nota-vazia');
+        await fichaNaApi(ana, 'Maria Fictícia Santos');
+        await entrarComo(tester, ana);
+        await abrirRegistos(tester, 'Maria Fictícia Santos');
+        await esperarPor(tester, find.text('Novo registo'));
+
+        await tocar(tester, find.text('Novo registo'));
+        await esperarPor(tester, find.text('Nota para os Cuidadores'));
+        await tocar(tester, find.text('Nota para os Cuidadores'));
+        await tester.pump();
+        await tester.enterText(descricao(), '   ');
+        await tocarNoFim(tester, find.widgetWithText(FilledButton, 'Guardar'));
+
+        await esperarPor(
+          tester,
+          find.textContaining('Descrição: é obrigatória.'),
+        );
+        expect(find.text('Nota registada.'), findsNothing);
+        expect(find.text('Nota para os Cuidadores'), findsOneWidget);
+        expect(find.text('Data e hora em que aconteceu'), findsNothing);
+      },
+    );
+
+    testWidgets(
       'TS-M-F009-04 outro Cuidador vê as ocorrências e as notas ao atualizar; o Familiar só vê as ocorrências (RF-093 a RF-095, RF-048)',
       (tester) async {
         final ana = await contaNaApi('m-f009-autora');

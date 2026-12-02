@@ -16,7 +16,7 @@
 |---|---|
 | v01 | Primeira versão: cenários de sistema da F001 (RF-010 a RF-017), automatizados com `integration_test` em emulador Android |
 | v02 | Cenários de F002 e F003 (I070), com a fonte de ficheiros falsa; F004 a F006 com justificação por requisito (secção 6.1), porque o código mobile dessas funcionalidades não está na `main`; rastreabilidade de todos os requisitos de F002 a F006; secção 6 (justificações e desvios ao plano) |
-| v03 | Cenários de F008 Agenda e compromissos, F009 Ocorrências e notas, F010 Lista diária e F011 Histórico de notificações (I079), independentes da hora do dia e do fuso do emulador; duplo do repositório das notificações para os estados que precisam de tempo real a passar; rastreabilidade de F008 a F011; secções 6.4 e 6.5 |
+| v03 | Cenários de F008 Agenda e compromissos, F009 Ocorrências e notas, F010 Lista diária e F011 Histórico de notificações (I079), independentes da hora do dia e do fuso do emulador; duplo do repositório das notificações para os estados que precisam de tempo real a passar; rastreabilidade de F008 a F011, com o sucesso e a recusa ou erro de cada requisito separados (como na especificação web); cenário TS-M-F009-05 (nota sem descrição); secções 6.4 e 6.5 |
 
 ## 1. Âmbito
 
@@ -85,6 +85,7 @@ A v03 acrescenta a F008 Agenda e compromissos (E21 e E22, I072), a F009 Ocorrên
 | TS-M-F009-01 | RF-090 Registar ocorrência; RF-092 Autor e momento; RF-094 Histórico de ocorrências (E23, E24) | Cuidador com uma ficha | «Queda ligeira sem lesões.»; aconteceu há 10 minutos (hora de Lisboa) | 1. Ficha → «Registos» (sem ocorrências). 2. «Novo registo». 3. Descrição, Data e Hora. 4. «Guardar» | «Ocorrência registada.»; E23 mostra a descrição, «Aconteceu em <data> <hora>» e «Registada em … por Ana Fictícia» |
 | TS-M-F009-02 | RF-091 Registar nota; RF-092; RF-095 Consultar notas (E23, E24) | Cuidador com uma ficha | «Trazer a receita na próxima visita.» | 1. «Novo registo» → «Nota para os Cuidadores». 2. Descrição. 3. «Guardar» | A nota não pede data nem hora; «Nota registada.»; E23 abre o separador Notas com a nota e o autor, sem «Aconteceu em» |
 | TS-M-F009-03 | RF-090; RNF-028 (E24) | Cuidador com uma ficha | Descrição vazia; Hora «25h» | 1. «Novo registo». 2. Hora inválida e sem descrição. 3. «Guardar» | «Descrição: é obrigatória. …» e «Hora: indique a hora em que aconteceu…» junto aos campos; a hora escrita mantém-se; não é registada |
+| TS-M-F009-05 | RF-091 Registar nota; RNF-028 (E24) | Cuidador com uma ficha | Descrição só com espaços | 1. «Novo registo» → «Nota para os Cuidadores». 2. Descrição com espaços. 3. «Guardar» | «Descrição: é obrigatória. …» junto ao campo; continua no formulário da nota, sem data nem hora; a nota não é registada |
 | TS-M-F009-04 | RF-093 Disponibilizar aos Cuidadores; RF-094; RF-095; RF-048 (E23) | Ficha com outra Cuidadora e um Familiar associados pela API | Cuidadora «Carla Fictícia»; Familiar «Rui Fictício»; ocorrência e nota registadas pela API pela Ana | 1. A Carla abre E23 (vazio). 2. A Ana regista a ocorrência e a nota (OP-46, OP-47). 3. A Carla puxa para baixo e abre «Notas». 4. O Familiar abre E23 | A Carla vê a ocorrência «por Ana Fictícia» e a nota; o Familiar vê a ocorrência, sem o separador Notas, sem a nota e sem «Novo registo» |
 | TS-M-F010-01 | RF-100 Lista diária consolidada; RF-101 Identificar a ficha; RF-102 Confirmar a partir da lista (E04) | Cuidador com duas fichas e uma toma de hoje em cada (23:58 e 23:59) | «Clara Fictícia» (Metformina), «Jorge Fictício» (Insulina) | 1. Iniciar sessão (abre «Hoje»). 2. «Confirmar» na Metformina | As duas tomas, por hora, com «<hora> \| <ficha>» e dois botões «Confirmar»; «Toma confirmada.» e «Confirmada por Ana Fictícia em …»; fica um só «Confirmar» |
 | TS-M-F010-02 | RF-100; RF-087 Impedir a confirmação de compromissos (E04) | Compromisso amanhã às 10:30 e toma só de amanhã às 09:00 | Ficha «Clara Fictícia» | 1. «Amanhã» | O compromisso com «Compromisso, sem confirmação» e a toma, ambos com a hora e a ficha; nenhum botão «Confirmar» (a janela da toma só abre amanhã às 00:00) |
@@ -99,65 +100,68 @@ A v03 acrescenta a F008 Agenda e compromissos (E21 e E22, I072), a F009 Ocorrên
 
 ## 5. Rastreabilidade
 
-| Requisito | Cenários ou justificação |
-|---|---|
-| RF-010 a RF-017 | Como na v01: TS-M-F001-01 a TS-M-F001-07 |
-| RF-020 Criar ficha de terceiro | TS-M-F002-01 |
-| RF-021 Registar necessidades específicas | TS-M-F002-01, TS-M-F002-03 |
-| RF-022 Carregar documentos na ficha | TS-M-F002-01, TS-M-F002-05 |
-| RF-023 Recusar a operação quando o documento não é guardado | Não se provoca no backend real; coberto pelos testes de widgets da I060 (`fichas_e06_e07_test.dart`, E09 e E10, com o servidor falso) e, no frontend web, por TS-W-F002-07 |
-| RF-024 Criador como Cuidador principal | TS-M-F002-01 |
-| RF-025 Convidar outra pessoa para Cuidador principal | TS-M-F002-02 |
-| RF-026, RF-027 | Justificação J1 (secção 6.1) |
-| RF-028 Consultar ficha | TS-M-F002-01, TS-M-F002-08 |
-| RF-029 Editar ficha | TS-M-F002-04 |
-| RF-030 Criar ficha própria | TS-M-F003-01 |
-| RF-031 Limitar a uma ficha própria | TS-M-F003-02 |
-| RF-032 a RF-034 | Justificação J1 (secção 6.1) |
-| RF-040, RF-042 a RF-049 | Justificação J1 (secção 6.1) |
-| RF-041, RF-135, RF-136 | Regras do servidor, testadas no backend (plano mobile, secção 4.2); só a apresentação, com a F004 mobile |
-| RF-050 a RF-057 | Justificação J2 (secção 6.1) |
-| RF-061 a RF-068 | Justificação J3 (secção 6.1) |
-| RF-120 Arquivar ficha | TS-M-F002-06 |
-| RF-121 Reativar ficha | TS-M-F002-06 |
-| RF-122 Suspender tarefas, avisos e notificações | A suspensão é regra do servidor, testada no backend; a ficha só de consulta verifica-se em TS-M-F002-06 |
-| RF-123 Eliminar ficha sem registos | TS-M-F002-07 (recusa com histórico); a eliminação sem histórico fica coberta pelo teste de widgets `fichas_e11_test.dart` e, no frontend web, por TS-W-F002-11 |
-| RF-124 Informar falha ao consultar documento | Não se provoca no backend real; coberto pelo teste de widgets `fichas_e10_test.dart` e, no frontend web, por TS-W-F002-08 |
-| RF-130 a RF-134 | Justificação J1 (secção 6.1) |
-| RF-080 Registar compromisso | TS-M-F008-01, TS-M-F008-02, TS-M-F008-06 |
-| RF-081 Editar compromisso | TS-M-F008-03, TS-M-F008-06 |
-| RF-082 Remover compromisso | TS-M-F008-04, TS-M-F008-06 |
-| RF-083 Reunir as fichas na agenda | TS-M-F008-05 |
-| RF-084 Vista diária | TS-M-F008-01 |
-| RF-085 Vista semanal | TS-M-F008-05 |
-| RF-086 Vista mensal | TS-M-F008-05 |
-| RF-087 Impedir a confirmação de compromissos | TS-M-F008-05, TS-M-F010-02 |
-| RF-088 Impedir a alteração de tomas a partir da agenda | TS-M-F008-05 |
-| RF-089 Identificar a ficha de cada evento | TS-M-F008-01, TS-M-F008-05 |
-| RF-090 Registar ocorrência | TS-M-F009-01, TS-M-F009-03 |
-| RF-091 Registar nota | TS-M-F009-02 |
-| RF-092 Autor e momento | TS-M-F009-01, TS-M-F009-02 |
-| RF-093 Disponibilizar aos Cuidadores | TS-M-F009-04 |
-| RF-094 Histórico de ocorrências | TS-M-F009-01, TS-M-F009-04 |
-| RF-095 Consultar notas | TS-M-F009-02, TS-M-F009-04 |
-| RF-100 Lista diária consolidada | TS-M-F010-01, TS-M-F010-02, TS-M-F010-04 |
-| RF-101 Identificar a ficha de cada item | TS-M-F010-01 |
-| RF-102 Confirmar a partir da lista diária | TS-M-F010-01 |
-| RF-104 Refletir as confirmações | TS-M-F010-03 |
-| RF-105 Impedir a confirmação repetida | TS-M-F010-03 |
-| RF-110 a RF-113 Notificações de tomas em atraso | TS-M-F011-04 [duplo]; a criação das notificações é regra do servidor, testada no backend (secção 6.5) |
-| RF-115 Notificar nova ocorrência | TS-M-F011-01, TS-M-F011-02 |
-| RF-116 Antecedência do aviso | TS-M-F008-01, TS-M-F008-03 |
-| RF-117 Notificar antes de um compromisso | TS-M-F011-01 |
-| RF-118 Reenviar o e-mail após falha | Regra do servidor, testada no backend; o estado «E-mail pendente» em TS-M-F011-04 [duplo] |
-| RF-119 Identificar o e-mail não entregue | TS-M-F011-04 [duplo] |
-| RF-140 Consultar o histórico de notificações | TS-M-F011-01 a TS-M-F011-05 |
-| RF-141 Notificação independente do e-mail | TS-M-F011-01 (a notificação aparece qualquer que seja o estado do e-mail) |
-| RF-142 Suspender notificações de ficha arquivada | Regra do servidor, testada no backend (plano mobile, secção 4.2); no ecrã não há nada a verificar |
-| RNF-008 Formatos e tamanho dos documentos | TS-M-F002-05 |
-| RNF-028 Mensagens de erro de validação | TS-M-F002-03, TS-M-F008-02, TS-M-F009-03, TS-M-F011-03 |
+Para cada requisito funcional com componente mobile: os cenários de sucesso e os de recusa ou erro. Quando o requisito não tem um caminho de recusa no ecrã, fica a justificação, como na especificação web.
 
-Todos os requisitos de F001 a F006 e de F008 a F011 da secção 4.1 do plano mobile têm cenário ou justificação (critério CS-M04).
+| Requisito (prioridade) | Sucesso | Recusa ou erro |
+|---|---|---|
+| RF-010 a RF-017 | Como na v01: TS-M-F001-01, 03, 05, 06, 07 | TS-M-F001-02, 04, 07 |
+| RF-020 Criar ficha de terceiro (Essencial) | TS-M-F002-01 | TS-M-F002-03 |
+| RF-021 Registar necessidades específicas (Essencial) | TS-M-F002-01 | TS-M-F002-03 |
+| RF-022 Carregar documentos na ficha (Essencial) | TS-M-F002-01, 05 | TS-M-F002-05 (o `.txt` é recusado) |
+| RF-023 Recusar a operação quando o documento não é guardado (Essencial) | TS-M-F002-01 (documento guardado) | Não se provoca no backend real; coberto pelos testes de widgets da I060 (`fichas_e06_e07_test.dart`, E09 e E10, com o servidor falso) e, no frontend web, por TS-W-F002-07 |
+| RF-024 Criador como Cuidador principal (Essencial) | TS-M-F002-01 | Sem caminho de recusa no ecrã: o papel é atribuído pelo servidor ao criar a ficha; com convite, o criador fica principal provisório (TS-M-F002-02) |
+| RF-025 Convidar outra pessoa para Cuidador principal (Essencial) | TS-M-F002-02 | A resposta ao convite é da F004: justificação J1 (secção 6.1) |
+| RF-026, RF-027 | Justificação J1 (secção 6.1) | Justificação J1 |
+| RF-028 Consultar ficha (Essencial) | TS-M-F002-01, 08 | TS-M-F002-08 (o Familiar consulta sem as ações de alteração) |
+| RF-029 Editar ficha (Essencial) | TS-M-F002-04 | Validação da edição coberta pelos testes de widgets da I060 (`fichas_e06_e07_test.dart`, E09) e, no frontend web, por TS-W-F002-04 |
+| RF-030 Criar ficha própria (Essencial) | TS-M-F003-01 | TS-M-F003-02 |
+| RF-031 Limitar a uma ficha própria (Essencial) | TS-M-F003-01 | TS-M-F003-02 |
+| RF-032 a RF-034 | Justificação J1 (secção 6.1) | Justificação J1 |
+| RF-040, RF-042 a RF-047, RF-049 | Justificação J1 (secção 6.1) | Justificação J1 |
+| RF-041, RF-135, RF-136 | Regras do servidor, testadas no backend (plano mobile, secção 4.2); só a apresentação, com a F004 mobile | — |
+| RF-048 Restringir o Familiar a consulta (Essencial) | TS-M-F002-08, TS-M-F009-04 (o Familiar consulta a ficha e as ocorrências) | TS-M-F008-06, TS-M-F009-04, TS-M-F010-04 (sem registar, alterar, remover nem confirmar) |
+| RF-050 a RF-057 | Justificação J2 (secção 6.1) | Justificação J2 |
+| RF-061 a RF-068 | Justificação J3 (secção 6.1) | Justificação J3 |
+| RF-080 Registar compromisso (Essencial) | TS-M-F008-01 | TS-M-F008-02 (validação), TS-M-F008-06 (o Familiar não regista) |
+| RF-081 Editar compromisso (Essencial) | TS-M-F008-03 | TS-M-F008-06 (o Familiar não edita) |
+| RF-082 Remover compromisso (Essencial) | TS-M-F008-04 | TS-M-F008-06 (o Familiar não remove) |
+| RF-083 Reunir as fichas na agenda (Essencial) | TS-M-F008-05 | Sem caminho de recusa no ecrã: a agenda mostra o que a OP-45 devolve; a exclusão das fichas arquivadas é regra do servidor, testada no backend e, no frontend web, em TS-W-F008-06 |
+| RF-084 Vista diária (Essencial) | TS-M-F008-01 | Sem caminho de recusa no ecrã: a vista mostra o que a OP-45 devolve |
+| RF-085 Vista semanal (Essencial) | TS-M-F008-05 | Idem |
+| RF-086 Vista mensal (Essencial) | TS-M-F008-05 | Idem |
+| RF-087 Impedir a confirmação de compromissos (Essencial) | TS-M-F008-05, TS-M-F010-02 (sem «Confirmar») | A recusa `COMPROMISSO_NAO_CONFIRMAVEL` não se provoca no ecrã, que não tem esse controlo; testada no backend |
+| RF-088 Impedir a alteração de tomas a partir da agenda (Importante) | TS-M-F008-05 (tocar na toma não abre ecrã nem «Confirmar») | — |
+| RF-089 Identificar a ficha de cada evento (Essencial) | TS-M-F008-01, 05 | Sem caminho de recusa no ecrã: o nome da ficha vem da OP-45 em cada evento |
+| RF-090 Registar ocorrência (Essencial) | TS-M-F009-01 | TS-M-F009-03 |
+| RF-091 Registar nota (Essencial) | TS-M-F009-02 | TS-M-F009-05 (nota sem descrição) |
+| RF-092 Autor e momento (Essencial) | TS-M-F009-01, 02 | Sem caminho de recusa no ecrã: o autor e o momento são atribuídos pelo servidor e só se apresentam |
+| RF-093 Disponibilizar aos Cuidadores (Essencial) | TS-M-F009-04 (outra Cuidadora vê os registos) | TS-M-F009-04 (o Familiar não vê as notas) |
+| RF-094 Histórico de ocorrências (Essencial) | TS-M-F009-01, 04 | Sem caminho de recusa no ecrã: o histórico mostra o que a OP-48 devolve |
+| RF-095 Consultar notas (Essencial) | TS-M-F009-02, 04 | TS-M-F009-04 (o Familiar não vê as notas) |
+| RF-100 Lista diária consolidada (Essencial) | TS-M-F010-01, 02 | TS-M-F010-04 (sem as tomas da ficha em que é Familiar) |
+| RF-101 Identificar a ficha de cada item (Essencial) | TS-M-F010-01 | Sem caminho de recusa no ecrã: o nome da ficha vem da OP-50 em cada item |
+| RF-102 Confirmar a partir da lista diária (Essencial) | TS-M-F010-01 | TS-M-F010-02 (toma de amanhã sem «Confirmar»), TS-M-F010-03 (recusa da confirmação) |
+| RF-104 Refletir as confirmações (Essencial) | TS-M-F010-03 | — |
+| RF-105 Impedir a confirmação repetida (Essencial) | TS-M-F010-01 (a toma confirmada fica sem «Confirmar») | TS-M-F010-03 |
+| RF-110 a RF-113 Notificações de tomas em atraso (Essencial) | TS-M-F011-04 [duplo] | A criação das notificações no momento certo é do processo periódico, testada no backend (secção 6.5) |
+| RF-115 Notificar nova ocorrência (Essencial) | TS-M-F011-01 | TS-M-F011-02 (o autor não é notificado) |
+| RF-116 Antecedência do aviso (Importante) | TS-M-F008-01, 03 | — |
+| RF-117 Notificar antes de um compromisso (Essencial) | TS-M-F011-01 | O momento do aviso e o cancelamento ao remover são do servidor, testados no backend |
+| RF-118 Reenviar o e-mail após falha (Importante) | TS-M-F011-04 («E-mail pendente», duplo); o reenvio é regra do servidor, testada no backend | — |
+| RF-119 Identificar o e-mail não entregue (Importante) | TS-M-F011-04 [duplo] | — |
+| RF-120 Arquivar ficha (Essencial) | TS-M-F002-06 | TS-M-F002-06 (sem «Editar» enquanto arquivada) |
+| RF-121 Reativar ficha (Essencial) | TS-M-F002-06 | Sem caminho de recusa no ecrã: «Reativar» só aparece na ficha arquivada |
+| RF-122 Suspender tarefas, avisos e notificações (Essencial) | Regra do servidor, testada no backend; a ficha só de consulta verifica-se em TS-M-F002-06 | — |
+| RF-123 Eliminar ficha sem registos (Importante) | Teste de widgets `fichas_e11_test.dart` e, no frontend web, TS-W-F002-11 | TS-M-F002-07 (recusa com histórico) |
+| RF-124 Informar falha ao consultar documento (Importante) | — | Não se provoca no backend real; coberto pelo teste de widgets `fichas_e10_test.dart` e, no frontend web, por TS-W-F002-08 |
+| RF-130 a RF-134 | Justificação J1 (secção 6.1) | Justificação J1 |
+| RF-140 Consultar o histórico de notificações (Essencial) | TS-M-F011-01, 03 | TS-M-F011-02 (só as do próprio Utilizador), TS-M-F011-03 (período inválido), TS-M-F011-05 (sem ligação) |
+| RF-141 Notificação independente do e-mail (Essencial) | TS-M-F011-01, 04 (notificações com qualquer estado do e-mail) | Regra do servidor, testada no backend |
+| RF-142 Suspender notificações de ficha arquivada (Essencial) | Regra do servidor (processo periódico), testada no backend; no ecrã não há nada a verificar | — |
+| RNF-008 Formatos e tamanho dos documentos | TS-M-F002-05 (PDF aceite) | TS-M-F002-05 (`.txt` recusado) |
+| RNF-028 Mensagens de erro de validação | — | TS-M-F002-03, TS-M-F008-02, TS-M-F009-03, TS-M-F009-05, TS-M-F011-03 |
+
+Todos os requisitos de F001 a F006 e de F008 a F011 da secção 4.1 do plano mobile têm cenário de sucesso e, para os Essenciais, cenário de recusa ou erro ou a justificação da sua falta (critério CS-M04).
 
 ## 6. Justificações e desvios ao plano
 
