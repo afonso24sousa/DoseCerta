@@ -42,7 +42,7 @@ class ConfiguracaoApi {
 
   /// Ambiente de demonstração público (I040).
   static const String urlPorOmissao =
-      'https://dosecerta.spaincentral.cloudapp.azure.com';
+      'https://dosecerta.belgiumcentral.cloudapp.azure.com';
 
   /// Endereço do computador anfitrião visto a partir do emulador Android.
   static const String hostEmulador = '10.0.2.2';

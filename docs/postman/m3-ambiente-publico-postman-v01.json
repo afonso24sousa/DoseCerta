@@ -4,7 +4,7 @@
   "values": [
     {
       "key": "baseUrl",
-      "value": "https://dosecerta.spaincentral.cloudapp.azure.com/api/v1",
+      "value": "https://dosecerta.belgiumcentral.cloudapp.azure.com/api/v1",
       "type": "default",
       "enabled": true
     },
