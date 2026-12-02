@@ -105,6 +105,28 @@ public class LimiteInicioSessaoApiTestes
     }
 
     /// <summary>
+    /// Pedidos em paralelo com o mesmo IP e e-mail não contornam o limite: no máximo <c>MaximoTentativas</c> respostas 401.
+    /// </summary>
+    /// <returns>Uma tarefa assíncrona.</returns>
+    [Fact]
+    public async Task PedidosEmParaleloNaoContornamOLimite()
+    {
+        using var api = this.ApiComLimite(Maximo, 60);
+        using var cliente = api.CreateClient();
+        var (email, _) = await ClienteApi.CriarContaAsync(cliente);
+
+        var respostas = await Task.WhenAll(Enumerable.Range(0, 30).Select(async _ =>
+        {
+            using var resposta = await cliente.PostAsJsonAsync("api/v1/auth/login", new { email, palavraPasse = "Errada123" });
+            return resposta.StatusCode;
+        }));
+
+        Assert.True(respostas.Count(c => c == HttpStatusCode.Unauthorized) <= Maximo);
+        Assert.Equal(30, respostas.Count(c => c is HttpStatusCode.Unauthorized or HttpStatusCode.TooManyRequests));
+        Assert.True(respostas.Count(c => c == HttpStatusCode.TooManyRequests) >= 30 - Maximo);
+    }
+
+    /// <summary>
     /// Passada a janela, o início de sessão com credenciais válidas volta a funcionar.
     /// </summary>
     /// <returns>Uma tarefa assíncrona.</returns>

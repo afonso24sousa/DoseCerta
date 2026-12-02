@@ -71,7 +71,7 @@ public sealed class AuthController : ControllerBase
     {
         ArgumentNullException.ThrowIfNull(pedido);
         var chave = LimitadorInicioSessao.Chave(this.HttpContext.Connection.RemoteIpAddress?.ToString(), pedido.Email);
-        if (this.limitador.EstaBloqueada(chave, out var espera))
+        if (!this.limitador.TentarConsumir(chave, out var espera))
         {
             this.Response.Headers.RetryAfter = espera.ToString(CultureInfo.InvariantCulture);
             return this.StatusCode(
@@ -86,11 +86,14 @@ public sealed class AuthController : ControllerBase
         {
             sessao = await this.authService.AutenticarAsync(pedido.Email, pedido.PalavraPasse, cancelamento).ConfigureAwait(false);
         }
-        catch (DominioException erro) when (erro.Codigo == CodigosErro.CredenciaisInvalidas)
+        catch (Exception erro) when (erro is not DominioException { Codigo: CodigosErro.CredenciaisInvalidas })
         {
-            this.limitador.RegistarFalha(chave);
+            // Só as credenciais inválidas contam: outros erros (validação, conta inativa) não gastam tentativas.
+            this.limitador.Repor(chave);
             throw;
         }
+
+        this.limitador.Repor(chave);
 
         var expiraEm = this.relogio.Calendario().ParaLocal(sessao.ExpiraEmUtc);
         return this.Ok(new RespostaSessao(sessao.Token, "Bearer", expiraEm));

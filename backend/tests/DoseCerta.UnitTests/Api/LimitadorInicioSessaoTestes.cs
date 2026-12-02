@@ -34,10 +34,10 @@ public class LimitadorInicioSessaoTestes
     }
 
     /// <summary>
-    /// Só as tentativas falhadas consomem o limite, e só da chave a que pertencem.
+    /// Cada tentativa consome o limite da própria chave; uma tentativa reposta (início de sessão certo) não conta.
     /// </summary>
     [Fact]
-    public void SoAsFalhasConsomemOLimiteDaPropriaChave()
+    public void SoAsTentativasNaoRepostasConsomemOLimiteDaPropriaChave()
     {
         using var limitador = new LimitadorInicioSessao(Options.Create(new OpcoesLimiteInicioSessao { MaximoTentativas = 2, JanelaSegundos = 60 }));
         var ana = LimitadorInicioSessao.Chave("1.1.1.1", "ana@exemplo.pt");
@@ -45,15 +45,36 @@ public class LimitadorInicioSessaoTestes
 
         for (var i = 0; i < 5; i++)
         {
-            Assert.False(limitador.EstaBloqueada(ana, out _));
+            Assert.True(limitador.TentarConsumir(ana, out _));
+            limitador.Repor(ana);
         }
 
-        limitador.RegistarFalha(ana);
-        Assert.False(limitador.EstaBloqueada(ana, out _));
-        limitador.RegistarFalha(ana);
+        Assert.True(limitador.TentarConsumir(ana, out _));
+        Assert.True(limitador.TentarConsumir(ana, out _));
 
-        Assert.True(limitador.EstaBloqueada(ana, out var espera));
+        Assert.False(limitador.TentarConsumir(ana, out var espera));
         Assert.InRange(espera, 1, 60);
-        Assert.False(limitador.EstaBloqueada(rui, out _));
+        Assert.True(limitador.TentarConsumir(rui, out _));
+    }
+
+    /// <summary>
+    /// Pedidos em paralelo sobre a mesma chave não ultrapassam o limite (A1 da auditoria).
+    /// </summary>
+    [Fact]
+    public void PedidosEmParaleloNaoUltrapassamOLimite()
+    {
+        using var limitador = new LimitadorInicioSessao(Options.Create(new OpcoesLimiteInicioSessao { MaximoTentativas = 3, JanelaSegundos = 60 }));
+        var chave = LimitadorInicioSessao.Chave("1.1.1.1", "ana@exemplo.pt");
+        var concedidas = 0;
+
+        Parallel.For(0, 100, _ =>
+        {
+            if (limitador.TentarConsumir(chave, out _))
+            {
+                Interlocked.Increment(ref concedidas);
+            }
+        });
+
+        Assert.Equal(3, concedidas);
     }
 }
