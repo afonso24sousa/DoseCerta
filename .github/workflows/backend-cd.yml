@@ -1,13 +1,13 @@
-# Pipeline de publicação contínua do backend no ambiente de demonstração (Issue I040).
-# Publica em https://dosecerta.belgiumcentral.cloudapp.azure.com depois de cada execução da backend-ci
-# concluída com sucesso sobre a main. Se a backend-ci falhar (ou for cancelada), este job não corre.
+# Pipeline de publicação contínua da API e do frontend web no ambiente de demonstração (Issue I040).
+# Publica em https://dosecerta.belgiumcentral.cloudapp.azure.com (site na raiz, API em /api e /saude) depois de cada
+# execução da backend-ci ou da frontend-web-ci concluída com sucesso sobre a main. Se falhar (ou for cancelada), não corre.
 # Também pode ser lançada à mão (workflow_dispatch), só sobre a main.
-# Segredos no environment "demonstracao" (GitHub Secrets). Descrição: docs/ci-cd/m3-descricao-pipeline-ci-cd-v02.md.
+# Segredos no environment "demonstracao" (GitHub Secrets). Descrição: docs/ci-cd/m4-descricao-pipeline-ci-cd-v01.md.
 name: backend-cd
 
 on:
   workflow_run:
-    workflows: [backend-ci]
+    workflows: [backend-ci, frontend-web-ci]
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -59,7 +59,7 @@ jobs:
           FALTAM=0
           for NOME in SSH_CHAVE_PRIVADA SSH_KNOWN_HOSTS MSSQL_SA_PASSWORD DOSECERTA_APP_PASSWORD JWT_CHAVE; do
             if [ -z "${!NOME}" ]; then
-              echo "::error::Falta o GitHub Secret $NOME no environment demonstracao (ver m3-descricao-pipeline-ci-cd-v02.md)."
+              echo "::error::Falta o GitHub Secret $NOME no environment demonstracao (ver m4-descricao-pipeline-ci-cd-v01.md)."
               FALTAM=1
             fi
           done
@@ -109,13 +109,14 @@ jobs:
             echo "EMAIL_REMETENTE=$EMAIL_REMETENTE"
           } > deploy/azure/.env
 
-      - name: Enviar backend/ e deploy/azure/ para o servidor
+      - name: Enviar backend/, frontend-web/ e deploy/azure/ para o servidor
         run: |
           rsync -az --delete --relative \
             --exclude 'bin/' --exclude 'obj/' --exclude 'artefactos/' \
-            ./backend/ ./deploy/azure/ "demonstracao:$PASTA_APP/"
+            --exclude 'node_modules/' --exclude 'dist/' --exclude '.angular/' --exclude 'cypress/' \
+            ./backend/ ./frontend-web/ ./deploy/azure/ "demonstracao:$PASTA_APP/"
 
-      - name: Publicar no servidor (SQL Server, init-db.sql, API e Caddy)
+      - name: Publicar no servidor (SQL Server, init-db.sql, API e Caddy com o site)
         run: ssh demonstracao "bash ${{ env.PASTA_APP }}/deploy/azure/publicar.sh"
 
       - name: Esperar que /saude responda Saudavel

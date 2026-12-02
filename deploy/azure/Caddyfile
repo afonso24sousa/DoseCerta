@@ -1,3 +1,15 @@
 {$DOMINIO} {
-    reverse_proxy api:8080
+    encode gzip
+
+    # A API e o /saude ficam na API; tudo o resto é o site Angular (fallback SPA para o index.html).
+    @api path /api/* /saude
+    handle @api {
+        reverse_proxy api:8080
+    }
+
+    handle {
+        root * /srv/web
+        try_files {path} /index.html
+        file_server
+    }
 }
