@@ -115,6 +115,31 @@ public class FichasApiTestes
     }
 
     /// <summary>
+    /// L-04: OP-09 com <c>eu=false</c> e o e-mail do próprio criador responde 409 PESSOA_JA_ASSOCIADA e não cria a ficha nem o convite.
+    /// </summary>
+    /// <returns>Uma tarefa assíncrona.</returns>
+    [Fact]
+    public async Task CriarComConviteParaOProprioCriadorERecusado()
+    {
+        var contaCliente = await ClienteApi.NovoUtilizadorAutenticadoAsync(this.fabrica);
+        using var cliente = contaCliente.Cliente;
+        var id = contaCliente.Id;
+
+        using var resposta = await cliente.PostAsJsonAsync("api/v1/fichas", new
+        {
+            nomeCompleto = "Utente Fictício",
+            dataNascimento = "1950-01-01",
+            contactoEmergencia = "910000001",
+            cuidadorPrincipal = new { eu = false, email = contaCliente.Email },
+        });
+
+        Assert.Equal(HttpStatusCode.Conflict, resposta.StatusCode);
+        Assert.Equal("PESSOA_JA_ASSOCIADA", await ClienteApi.CodigoErroAsync(resposta));
+        Assert.Equal(0, await this.fabrica.ComContextoAsync(c => c.Fichas.CountAsync(f => f.CriadaPorId == id)));
+        Assert.Equal(0, await this.fabrica.ComContextoAsync(c => c.Convites.CountAsync(v => v.EmailConvidado == contaCliente.Email)));
+    }
+
+    /// <summary>
     /// RF-030 e RF-031: a ficha própria é criada uma só vez por Utilizador.
     /// </summary>
     /// <returns>Uma tarefa assíncrona.</returns>

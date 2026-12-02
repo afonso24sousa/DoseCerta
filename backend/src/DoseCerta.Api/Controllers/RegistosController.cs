@@ -82,8 +82,8 @@ public sealed class RegistosController : ControllerBase
     public async Task<IActionResult> ConsultarRegistos(
         Guid fichaId,
         [FromQuery] TipoRegisto? tipo,
-        [FromQuery] DateOnly? de,
-        [FromQuery] DateOnly? ate,
+        [FromQuery] string? de,
+        [FromQuery] string? ate,
         CancellationToken cancelamento)
     {
         if (tipo is null || !Enum.IsDefined(tipo.Value))
@@ -91,10 +91,12 @@ public sealed class RegistosController : ControllerBase
             throw ValidacaoException.DoCampo("tipo", "É obrigatório e tem de ser Ocorrencia ou Nota.");
         }
 
+        var primeiroDia = DataDeConsulta.Ler(de, "de", this.Request.Query);
+        var ultimoDia = DataDeConsulta.Ler(ate, "ate", this.Request.Query);
         var utilizadorId = UtilizadorAutenticado.Id(this.User);
         var registos = tipo == TipoRegisto.Nota
-            ? await this.ocorrenciaService.ConsultarNotasAsync(utilizadorId, fichaId, de, ate, cancelamento).ConfigureAwait(false)
-            : await this.ocorrenciaService.ConsultarOcorrenciasAsync(utilizadorId, fichaId, de, ate, cancelamento).ConfigureAwait(false);
+            ? await this.ocorrenciaService.ConsultarNotasAsync(utilizadorId, fichaId, primeiroDia, ultimoDia, cancelamento).ConfigureAwait(false)
+            : await this.ocorrenciaService.ConsultarOcorrenciasAsync(utilizadorId, fichaId, primeiroDia, ultimoDia, cancelamento).ConfigureAwait(false);
         return this.Ok(registos.Select(this.Resposta).ToList());
     }
 

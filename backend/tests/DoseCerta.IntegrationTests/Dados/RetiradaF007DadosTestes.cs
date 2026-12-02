@@ -18,6 +18,7 @@ namespace DoseCerta.IntegrationTests.Dados;
 public sealed partial class RetiradaF007DadosTestes : IAsyncLifetime
 {
     private const string MigracaoInicial = "20261014232229_Inicial";
+    private const string MigracaoRetirada = "20261020175938_RetirarTarefasRecorrentes";
 
     private static readonly string[] TabelasComDados =
     {
@@ -68,11 +69,12 @@ public sealed partial class RetiradaF007DadosTestes : IAsyncLifetime
             + "FROM dbo.Convite c JOIN dbo.Utilizador u ON u.Email = c.EmailConvidado");
         var antes = await LinhasAsync(contexto);
 
-        await migrador.MigrateAsync();
+        await migrador.MigrateAsync(MigracaoRetirada);
         var depois = await LinhasAsync(contexto);
 
         Assert.All(TabelasComDados, t => Assert.NotEmpty(antes[t]));
         Assert.All(TabelasComDados, t => Assert.Equal(antes[t], depois[t]));
+        await migrador.MigrateAsync();
         Assert.Empty(await contexto.Database.GetPendingMigrationsAsync());
     }
 
