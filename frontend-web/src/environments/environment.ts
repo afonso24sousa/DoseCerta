@@ -1,6 +1,6 @@
 /**
- * Configuração de produção: o frontend é servido no mesmo domínio HTTPS da API (RNF-002), sem CORS.
+ * Configuração de produção: o frontend é servido no mesmo domínio HTTPS da API (RNF-002), sem CORS; por isso o endereço da API é relativo.
  */
 export const environment = {
-  apiBaseUrl: 'https://dosecerta.belgiumcentral.cloudapp.azure.com/api/v1',
+  apiBaseUrl: '/api/v1',
 };
