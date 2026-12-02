@@ -32,13 +32,23 @@ public static class LimiteTamanhoPedido
     }
 
     /// <summary>
-    /// Indica se uma exceção corresponde a um corpo acima do limite do servidor (o Kestrel lança-a ao ler o corpo).
+    /// Indica se uma exceção corresponde a um corpo acima do limite do servidor (o Kestrel lança-a ao ler o corpo). A
+    /// exceção pode vir embrulhada noutra (por exemplo, numa <c>ValueProviderException</c> guardada no estado do modelo ao
+    /// ler um formulário multipart enviado por blocos), por isso é percorrida a cadeia de <see cref="Exception.InnerException"/>.
     /// </summary>
     /// <param name="erro">Exceção a verificar.</param>
-    /// <returns><see langword="true"/> se a exceção for de um pedido demasiado grande.</returns>
+    /// <returns><see langword="true"/> se a exceção, ou uma das exceções internas, for de um pedido demasiado grande.</returns>
     public static bool EPedidoDemasiadoGrande(Exception? erro)
     {
-        return erro is BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge };
+        for (var atual = erro; atual is not null; atual = atual.InnerException)
+        {
+            if (atual is BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge })
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

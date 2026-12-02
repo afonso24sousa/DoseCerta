@@ -101,4 +101,41 @@ public class LimiteTamanhoPedidoTestes
         Assert.Equal(StatusCodes.Status413PayloadTooLarge, resultado.StatusCode);
         Assert.Equal(CodigosErro.FicheiroDemasiadoGrande, Assert.IsType<ProblemaApi>(resultado.Value).Codigo);
     }
+
+    /// <summary>
+    /// D1 (I085): no multipart enviado por blocos, a exceção do Kestrel chega ao estado do modelo embrulhada numa
+    /// <see cref="ValueProviderException"/>; a resposta continua a ser 413.
+    /// </summary>
+    [Fact]
+    public void RespostaValidacaoComCorpoDemasiadoGrandeEmbrulhadoDa413()
+    {
+        var estado = new ModelStateDictionary();
+        estado.AddModelError(
+            string.Empty,
+            new ValueProviderException(
+                "Failed to read the request form. Request body too large.",
+                new BadHttpRequestException("Request body too large.", StatusCodes.Status413PayloadTooLarge)),
+            new EmptyModelMetadataProvider().GetMetadataForType(typeof(object)));
+        var contexto = new ActionContext(new DefaultHttpContext(), new RouteData(), new ActionDescriptor(), estado);
+
+        var resultado = Assert.IsType<ObjectResult>(RespostaValidacaoModelo.Criar(contexto));
+
+        Assert.Equal(StatusCodes.Status413PayloadTooLarge, resultado.StatusCode);
+        Assert.Equal(CodigosErro.FicheiroDemasiadoGrande, Assert.IsType<ProblemaApi>(resultado.Value).Codigo);
+    }
+
+    /// <summary>
+    /// D1 (I085): a exceção de 413 é reconhecida em qualquer nível da cadeia de exceções internas, e outras não.
+    /// </summary>
+    [Fact]
+    public void EPedidoDemasiadoGrandePercorreExcecoesInternas()
+    {
+        var kestrel = new BadHttpRequestException("Request body too large.", StatusCodes.Status413PayloadTooLarge);
+
+        Assert.True(LimiteTamanhoPedido.EPedidoDemasiadoGrande(
+            new InvalidOperationException("externa", new ValueProviderException("form", kestrel))));
+        Assert.False(LimiteTamanhoPedido.EPedidoDemasiadoGrande(
+            new ValueProviderException("form", new BadHttpRequestException("Bad request.", StatusCodes.Status400BadRequest))));
+        Assert.False(LimiteTamanhoPedido.EPedidoDemasiadoGrande(null));
+    }
 }
