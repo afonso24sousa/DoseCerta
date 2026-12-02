@@ -8,113 +8,146 @@
 | Versão | v01 |
 | Issue | I087 (Sprint 10) |
 | Requisitos | RNF-015 (com RNF-010 e RNF-011); RF-118, RF-119, RF-141; RNF-042, RNF-043 |
-| Scripts | `testes-carga/` (`carga-50-utilizadores.js`, `resiliencia-emails.py`, `resiliencia-reinicio.py`) |
+| Critérios (Backlog de Projeto m4 v03) | Teste de carga com 50 utilizadores virtuais em simultâneo durante 1 hora no ambiente de demonstração; testes de resiliência que simulam a falha e o tempo de espera esgotado do servidor SMTP; relatório com os resultados medidos, o commit e a data de cada execução |
+| Scripts | `testes-carga/` (`carga-50-utilizadores.js`, `resiliencia-emails.py`, `resiliencia-smtp-mudo.py`, `resiliencia-reinicio.py`, `comum.py`, `docker-compose.resiliencia.yml`) |
 | Resultados | `testes-carga/resultados/` |
 
 | Versão | Alterações |
 |---|---|
-| v01 | Teste de carga com 50 utilizadores no ambiente de demonstração e testes de resiliência do envio de e-mails e do reinício do backend |
+| v01 | Teste de carga com 50 utilizadores no ambiente de demonstração (10 minutos e 1 hora) e testes de resiliência do envio de e-mails (SMTP desligado e SMTP sem resposta) e do reinício do backend; versão entregue com as correções do pedido de alterações da revisão (D1 a D7) |
 
 ## 1. Resumo
 
 | Teste | Requisito | Alvo | Resultado | Conclusão |
 |---|---|---|---|---|
-| Carga, 50 utilizadores × 10 min | RNF-015, RNF-010 | Lista diária (OP-50): p95 ≤ 2 s | p95 = 85 ms (1500 pedidos) | Cumprido |
-| Carga, 50 utilizadores × 10 min | RNF-015, RNF-011 | Confirmação (OP-33): p95 ≤ 1 s | p95 = 96 ms (1500 confirmações de tomas diferentes) | Cumprido |
-| Carga, 50 utilizadores × 10 min | RNF-015 | 0% de respostas 5xx | 0% (3700 pedidos, todos com sucesso) | Cumprido |
-| SMTP indisponível | RF-141 | A notificação existe na aplicação | A notificação aparece no histórico 5 s depois, com o e-mail «Pendente» | Cumprido |
-| SMTP indisponível | RF-118, RF-119 | 3 reenvios de 5 em 5 min; depois «e-mail não entregue» | 1.ª tentativa às 12:42:33 e 3 reenvios até às 12:57:33; o histórico mostra `NaoEntregue` às 12:57:47 | Cumprido |
-| SMTP volta antes do reenvio | RF-118 (CA2) | O e-mail é entregue no reenvio seguinte | 1.ª tentativa falhada às 13:09:33; SMTP ligado às 13:10:01; entregue no 1.º reenvio às 13:14:33 | Cumprido |
-| Backend parado no instante-limite | RNF-042, RNF-043 | Notificação ≤ 5 min depois do reinício, uma só vez | Limite às 13:29:00 com o backend parado; backend de volta às 13:34:03; notificação criada às 13:34:02 (1.º ciclo), uma só | Cumprido |
+| Carga, 50 utilizadores × 1 hora (execução C2) | RNF-015, RNF-010 | Lista diária (OP-50): p95 ≤ 2 s | p95 = 183 ms (8900 pedidos) | Cumprido nas condições do teste (desvios em 2.3) |
+| Carga, 50 utilizadores × 1 hora (C2) | RNF-015, RNF-011 | Confirmação (OP-33): p95 ≤ 1 s | p95 = 78 ms (8900 confirmações de tomas diferentes) | Cumprido nas condições do teste (desvios em 2.3) |
+| Carga, 50 utilizadores × 1 hora (C2) | RNF-015 | 0% de respostas 5xx | 0% (18 650 pedidos) | Cumprido |
+| SMTP desligado (R1) | RF-141 | A notificação existe na aplicação | No histórico 5 s depois, com o e-mail «Pendente» | Cumprido |
+| SMTP desligado (R1) | RF-118, RF-119 | 3 reenvios de 5 em 5 min; depois «não entregue» | Tentativas às 22:23:03, 22:28:03, 22:33:03 e 22:38:03; `NaoEntregue` com 3 reenvios | Cumprido |
+| SMTP de volta antes do reenvio (R1 e R2) | RF-118 (CA2) | Entregue no reenvio seguinte | R1: N2 entregue às 22:39:03; R2: 1.ª tentativa falhada às 22:39:33 e entrega às 22:44:33 | Cumprido |
+| SMTP sem resposta, tempo de espera esgotado (R3) | RF-118, RF-119, RF-141 | Cada tentativa termina por tempo esgotado e conta como falhada; no fim «não entregue» | A notificação fica registada (RF-141), mas a 1.ª tentativa **não terminou em 10 minutos** e bloqueou o processo periódico; depois de o servidor fechar a ligação, 3 reenvios e `NaoEntregue` | **Não cumprido: defeito do backend (secção 3.4)** |
+| Backend parado no instante-limite (R4) | RNF-042, RNF-043 | Notificação ≤ 5 min depois do reinício, uma só vez | Limite às 23:14:00 com o backend parado; backend de volta às 23:19:05; notificação criada às 23:19:04, uma só | Cumprido |
 
 ## 2. Teste de carga (RNF-015)
 
-### 2.1 Condições
+### 2.1 Execuções
+
+| Execução | Data e hora (UTC = Lisboa) | Ambiente | Commit do backend | Duração | Registos |
+|---|---|---|---|---|---|
+| C1 | 2026-12-02, 12:41:39 a 12:51:56 | Demonstração, `https://dosecerta.belgiumcentral.cloudapp.azure.com` | 94662a1 (`backend-cd` de 2026-12-02 00:39) | 10 min (método da RNF-015) | `k6-10min-inicio.txt`, `k6-10min-saida.txt`, `k6-10min-resumo.json` |
+| C2 | 2026-12-02, 22:19:06 a 23:19:34 | Demonstração, o mesmo endereço | 247ddca (`backend-cd` n.º 18, de 2026-12-02 21:14) | 1 hora (critério do Backlog de Projeto m4 v03) | `k6-1h-execucao.txt`, `k6-1h-saida.txt`, `k6-1h-resumo.json` |
+
+A C2 é a execução que cumpre o critério aprovado; a C1 fica como referência, com o método de 10 minutos da RNF-015.
+
+### 2.2 Condições
 
 | Item | Valor |
 |---|---|
-| Alvo | Ambiente de demonstração `https://dosecerta.belgiumcentral.cloudapp.azure.com` (CR1), versão da `main` em 2026-12-02 |
 | Ferramenta | k6 0.57.0 (`grafana/k6:0.57.0` em contentor), a partir de um computador do grupo em Portugal |
-| Momento | 2026-12-02, 12:41:39 a 12:51:56 UTC (hora de Lisboa) |
-| Carga | 50 utilizadores virtuais em simultâneo durante 10 minutos (executor `constant-vus`) |
+| Carga | 50 utilizadores virtuais em simultâneo (executor `constant-vus`) |
 | Comportamento de cada utilizador | Consulta a lista diária do dia (OP-50), espera 10 s, confirma uma toma ainda pendente dessa lista (OP-33), espera 10 s |
-| Dados (CR2, fictícios) | Criados no `setup`: 50 contas `carga-i087.<carimbo>.<n>@exemplo.pt`, cada uma Cuidador principal de 2 fichas (100 fichas); em cada ficha 5 medicações (1 Grave e 4 Leves) com 3 tomas no dia (30 itens na lista diária de cada utilizador e 30 tomas diferentes para as 30 confirmações) |
+| Dados (CR2, fictícios) | Criados no `setup`: 50 contas `carga-i087.<carimbo>.<n>@exemplo.pt` com palavras-passe ao acaso, cada uma Cuidador principal de 2 fichas (100 fichas), com 5 medicações por ficha. C1: 3 tomas por medicação (30 itens por lista, 1 Grave e 4 Leves por ficha). C2: 18 tomas Leves por medicação (180 itens por lista), uma por cada confirmação de 1 hora; no `teardown`, as 100 tomas que sobraram foram confirmadas, para não gerarem notificações de atraso na demonstração |
 | Limiares do k6 | `http_req_duration{op:lista_diaria}` p95 < 2000 ms; `http_req_duration{op:confirmar_toma}` p95 < 1000 ms; `erros_servidor` (5xx) = 0 |
+| Segredos | O resumo do k6 não inclui os tokens do `setup` (o `handleSummary` retira o `setup_data`) |
 
-### 2.2 Resultados
+### 2.3 Resultados
 
-| Operação | Pedidos | Média | Mediana | p90 | p95 | p99 | Máximo |
-|---|---|---|---|---|---|---|---|
-| OP-50 Lista diária | 1500 | 65 ms | 57 ms | 69 ms | **85 ms** | 293 ms | 362 ms |
-| OP-33 Confirmar toma | 1500 | 72 ms | 68 ms | 84 ms | **96 ms** | 137 ms | 180 ms |
+| Execução | Operação | Pedidos | Média | Mediana | p90 | p95 | p99 | Máximo |
+|---|---|---|---|---|---|---|---|---|
+| C2 (1 hora) | OP-50 Lista diária (180 itens) | 8900 | 169 ms | 160 ms | 174 ms | **183 ms** | 538 ms | 970 ms |
+| C2 (1 hora) | OP-33 Confirmar toma | 8900 | 66 ms | 64 ms | 73 ms | **78 ms** | 113 ms | 695 ms |
+| C1 (10 min) | OP-50 Lista diária (30 itens) | 1500 | 65 ms | 57 ms | 69 ms | **85 ms** | 293 ms | 362 ms |
+| C1 (10 min) | OP-33 Confirmar toma | 1500 | 72 ms | 68 ms | 84 ms | **96 ms** | 137 ms | 180 ms |
 
-- 3700 pedidos HTTP no total (incluindo os 700 do `setup`), 6 pedidos por segundo; `http_req_failed` 0%.
-- Verificações: 1500/1500 listas com `200` e 1500/1500 confirmações com `200`; nenhuma confirmação recusada e nenhum utilizador ficou sem toma por confirmar.
-- Os três limiares passaram (k6 terminou com sucesso).
+- C2: 18 650 pedidos HTTP (700 do `setup`, 17 800 da carga e 150 do `teardown`), `http_req_failed` 0%; verificações 8900/8900 listas com `200` e 8900/8900 confirmações com `200`; nenhuma confirmação recusada e nenhum utilizador sem toma por confirmar. Os três limiares passaram (k6 terminou com sucesso).
+- C1: 3700 pedidos (700 do `setup`), as mesmas verificações sem falhas (1500/1500 e 1500/1500).
+- O p95 da lista diária subiu de 85 ms para 183 ms entre a C1 e a C2 porque cada lista passou de 30 para 180 itens; mesmo assim corresponde a 9% do alvo de 2 s. O p95 da confirmação corresponde a 8% do alvo de 1 s.
 
-### 2.3 Desvios às condições de referência
+### 2.4 Desvios às condições de referência
 
-- **CR2:** a CR2 prevê até 10 fichas por Utilizador com 90 dias de histórico; aqui cada Utilizador tem 2 fichas e só as tomas do dia (30 itens por lista, acima dos 20 itens por ficha da RNF-010 em total por pedido, abaixo do máximo de 200 itens com 10 fichas). As 100 fichas e os 50 Utilizadores coincidem com a CR2.
-- **CR3:** a rede não foi limitada a 10/5 Mbit/s nem a 50 ms; foi usada a ligação real entre o computador do grupo e o Azure (Bélgica). Com tempos de 85 e 96 ms no p95, a margem para os alvos (2 s e 1 s) cobre largamente a latência acrescentada pela CR3.
-- **Dados de carga no ambiente de demonstração:** as 50 contas e as 100 fichas `carga-i087.*` ficam na base de dados da demonstração (fictícias, identificáveis pelo prefixo).
+Os resultados valem nas condições do teste, com estes desvios às condições de referência da RNF-010 e da RNF-011:
+
+- **CR2:** a CR2 prevê até 10 fichas por Utilizador com 90 dias de histórico e compromissos; aqui cada Utilizador tem 2 fichas, só com as tomas do dia e sem compromissos. A RNF-010 refere até 10 fichas com até 20 itens cada (200 itens); a C2 usa 180 itens por lista (90 por ficha), perto desse total, mas em 2 fichas. As 100 fichas e os 50 Utilizadores coincidem com a CR2.
+- **CR3:** a rede não foi limitada a 10/5 Mbit/s nem a 50 ms; foi usada a ligação real entre o computador do grupo e o Azure (Bélgica). Uma latência acrescentada de 50 ms por pedido manteria os p95 muito abaixo dos alvos, mas isso não foi medido.
+- **Dados de carga no ambiente de demonstração:** as contas e as fichas `carga-i087.*` (100 contas e 200 fichas, das duas execuções) ficam na base de dados da demonstração; são fictícias, identificáveis pelo prefixo e com palavras-passe ao acaso na C2.
 
 ## 3. Testes de resiliência das notificações
 
-### 3.1 Condições
+### 3.1 Condições e execuções
 
-Os testes de resiliência exigem desligar o SMTP e parar o backend, por isso não correm no ambiente partilhado de demonstração: correm numa instância local igual à de demonstração (`deploy/azure/docker-compose.yml`: SQL Server 2022, API e Caddy, em Docker Desktop), com um servidor SMTP de teste (Mailpit) num serviço que começa desligado, e com o processo periódico como na demonstração (ciclo de 30 s).
+Os testes de resiliência exigem desligar o SMTP e parar o backend, por isso não correm no ambiente partilhado de demonstração: correm num ambiente local igual ao de demonstração (`deploy/azure/docker-compose.yml`: SQL Server 2022, API e Caddy, em Docker Desktop), com o override `testes-carga/docker-compose.resiliencia.yml`, que aponta a API para um SMTP de teste: o Mailpit (perfil `smtp`) ou o `smtp-mudo` (perfil `smtp-mudo`), ambos desligados no início. O processo periódico corre como na demonstração (ciclo de 30 s). A base de dados foi criada de novo antes dos testes, com os dados iniciais fictícios.
 
-### 3.2 Envio dos e-mails com o SMTP indisponível (RF-141, RF-118, RF-119)
+| Execução | Data e hora (UTC = Lisboa) | Commit do backend | Script | Registos |
+|---|---|---|---|---|
+| R1 | 2026-12-02, 22:22:57 a 22:39:18 | 247ddca (`main`) | `resiliencia-emails.py` | `resiliencia-emails.log`, `-bd.txt`, `-api.log` |
+| R2 | 2026-12-02, 22:39:28 a 22:44:38 | 247ddca | `resiliencia-emails.py --so-ca2` | `resiliencia-emails-ca2.log`, `-bd.txt`, `-api.log` |
+| R3 | 2026-12-02, 22:44:51 a 23:10:47 | 247ddca | `resiliencia-smtp-mudo.py` | `resiliencia-smtp-mudo.log`, `-bd.txt`, `-api.log` |
+| R4 | 2026-12-02, 23:11:09 a 23:20:06 | 247ddca | `resiliencia-reinicio.py` | `resiliencia-reinicio.log`, `-bd.txt` |
 
-Script `resiliencia-emails.py`. A Ana (Cuidadora principal) regista ocorrências numa ficha onde o Rui é Cuidador; cada ocorrência cria uma notificação `NovaOcorrencia` para o Rui, com e-mail (RF-115). Registo do script em `resultados/resiliencia-emails.log`; instantes das tentativas lidos da tabela `EnvioEmail`.
+Os registos `*.log` são escritos pelos scripts. Os instantes das tentativas vêm da tabela `EnvioEmail`, consultada de 15 em 15 s; os ficheiros `*-bd.txt` têm as consultas e o resultado final, e os `*-api.log` as linhas do registo da API sobre os envios. Nenhuma linha dos registos foi escrita à mão.
 
-| Instante (UTC = Lisboa) | Acontecimento |
-|---|---|
-| 12:42:18 | N1 registada com o SMTP desligado |
-| 12:42:23 | A notificação N1 já está no histórico do Rui (OP-51), com o e-mail `Pendente` (**RF-141**) |
-| 12:42:33 | 1.ª tentativa de envio (ciclo seguinte do processo periódico): falha |
-| 12:47:33, 12:52:33, 12:57:33 | 3 reenvios, de 5 em 5 minutos, todos falhados (`Reenvios` = 3) |
-| 12:57:47 | O histórico do Rui mostra a N1 com o e-mail `NaoEntregue` (**RF-118, RF-119**) |
-| 12:48:33 → 13:03:33 | A N2 (registada às 12:48) segue o mesmo caminho e também fica `NaoEntregue` |
+### 3.2 SMTP desligado (R1: RF-141, RF-118, RF-119)
 
-Entrega quando o serviço volta antes do reenvio seguinte (RF-118, CA2), com `--so-ca2` (registo em `resultados/resiliencia-emails-ca2.log`):
+A Ana (Cuidadora principal) regista ocorrências numa ficha onde o Rui é Cuidador; cada ocorrência cria uma notificação `NovaOcorrencia` para o Rui, com e-mail (RF-115).
 
 | Instante | Acontecimento |
 |---|---|
-| 13:09:16 | Ocorrência registada com o SMTP desligado |
-| 13:09:33 | 1.ª tentativa: falha (e-mail `Pendente`) |
-| 13:10:01 | SMTP ligado |
-| 13:14:33 | 1.º reenvio, 5 minutos depois da 1.ª tentativa: entregue (`Enviado`, `Reenvios` = 1); a mensagem «DoseCerta: tem uma nova notificação» chega à caixa de teste do Rui |
+| 22:23:00 | N1 registada com o SMTP desligado |
+| 22:23:05 | N1 no histórico do Rui (OP-51), com o e-mail `Pendente` (**RF-141**) |
+| 22:23:03 | 1.ª tentativa (ciclo do processo periódico): falha |
+| 22:28:03, 22:33:03, 22:38:03 | 3 reenvios, de 5 em 5 minutos, todos falhados |
+| 22:38:15 | N1 `NaoEntregue` com 3 reenvios, também no histórico do Rui (**RF-118, RF-119**); o script liga o Mailpit |
+| 22:29:03 a 22:34:03 | N2 (registada às 22:29:01) falha a 1.ª tentativa e o 1.º reenvio |
+| 22:39:03 | 2.º reenvio de N2, com o SMTP de volta: `Enviado` (**RF-118, CA2**); a mensagem «DoseCerta: tem uma nova notificação» chega à caixa de teste do Rui |
 
-Notas:
+### 3.3 SMTP de volta antes do reenvio seguinte (R2: RF-118, CA2)
 
-- A 1.ª tentativa acontece no ciclo seguinte do processo periódico (até 30 s depois da notificação), e não no próprio pedido; está dentro do previsto no modelo de classes (passo 7 do processo periódico).
-- O e-mail do convite (RF-136) seguiu as mesmas regras: no cenário CA2 foi entregue no 1.º reenvio, às 13:14:03.
-- Uma primeira execução, às 12:38, foi interrompida por um erro do próprio script (procurava a notificação pelo texto da ocorrência); os registos dessa execução não entram nos resultados. Outra falha do script (o comando para ligar o SMTP no Windows) impediu o CA2 na execução completa, que foi repetido à parte com `--so-ca2`.
-
-### 3.3 Recuperação de eventos depois de reiniciar o backend (RNF-042, RNF-043)
-
-Script `resiliencia-reinicio.py` (registo em `resultados/resiliencia-reinicio.log`). Uma toma Grave por confirmar avisa os Cuidadores 30 minutos depois da hora prevista (RF-111, RF-112). O teste usa a conta fictícia `ana@exemplo.pt` e a ficha de Maria Fictícia Santos dos dados iniciais fictícios, porque o backend não gera tomas anteriores à criação da ficha (`Ficha.AtivaDesdeUtc`) e o teste precisa de uma toma com a hora prevista já passada.
-
-| Instante (UTC = Lisboa) | Acontecimento |
+| Instante | Acontecimento |
 |---|---|
-| 13:26:24 | Tratamento Grave com uma toma prevista às 12:59 (pendente); instante-limite dos Cuidadores às 13:29:00 |
-| 13:26:25 | Backend (API) parado: `docker compose stop api` |
-| 13:29:00 | Instante-limite atingido com o backend parado |
-| 13:34:03 | Backend de volta (`/saude` 200), 5 minutos depois do limite |
-| 13:34:02 | Notificação `TomaEmAtraso` para a Cuidadora criada no primeiro ciclo do processo periódico, ainda durante o arranque (**RNF-042**: ≤ 5 min) |
-| 13:35:40 | Na base de dados há uma só notificação desta toma (**RNF-043**: sem duplicados) e `CuidadoresNotificadosEmUtc` = 13:34:02 |
+| 22:39:28 | Ocorrência registada com o SMTP desligado |
+| 22:39:33 | 1.ª tentativa: falha (e-mail `Pendente`) |
+| 22:39:45 | SMTP de teste ligado |
+| 22:44:33 | 1.º reenvio, 5 minutos depois: `Enviado` com 1 reenvio; a mensagem e a do convite (RF-136) chegam à caixa de teste do Rui |
 
-Uma primeira tentativa (13:15) usou uma ficha criada no próprio teste, com a hora prevista anterior à criação da ficha: a toma não foi gerada, como previsto pelas regras do backend, e o teste foi repetido com a ficha dos dados iniciais.
+### 3.4 SMTP sem resposta: tempo de espera esgotado (R3)
+
+O `smtp-mudo` aceita a ligação TCP e nunca responde, como um servidor que deixa de responder a meio.
+
+| Instante | Acontecimento |
+|---|---|
+| 22:44:52 | N1 registada; no histórico do Rui 5 s depois, com o e-mail `Pendente` (**RF-141 cumprido**) |
+| 22:45:03 | O ciclo do processo periódico começa os envios (primeiro o e-mail do convite) e fica à espera do servidor |
+| 22:47:00 | N2 registada |
+| 22:54:57 | Passados 10 minutos, nenhuma tentativa terminou: a N1 continua sem tentativa registada e a N2 nunca foi tentada |
+| 22:55:01 | O `smtp-mudo` é desligado e a ligação fecha: o envio pendente falha e o processo periódico retoma |
+| 22:55:05 a 23:10:33 | N1 e N2 seguem os reenvios de 5 em 5 minutos e terminam `NaoEntregue` com 3 reenvios (23:05:33 e 23:10:33) |
+
+**Defeito encontrado (fora do âmbito desta tarefa):** o `EmailSenderSmtp` envia com `SmtpClient.SendMailAsync` sem tempo limite (o `SmtpClient.Timeout` não se aplica aos envios assíncronos e o token só é cancelado quando a aplicação para). Com um servidor que não responde, a tentativa nunca termina. Como o `ProcessoPeriodico` executa os passos em sequência, todo o ciclo fica parado enquanto isso acontece: além dos e-mails, deixam de ser criadas as notificações de tomas em atraso (RF-111 a RF-113), os avisos de compromissos e a conclusão das tomas não confirmadas. A correção altera o `backend/`, por isso fica proposta ao grupo numa Issue própria (tempo de espera configurável no envio, tratado como falha da tentativa, e teste com um servidor que não responde). Depois da correção, este script verifica-a sem alterações.
+
+### 3.5 Recuperação de eventos depois de reiniciar o backend (R4: RNF-042, RNF-043)
+
+Uma toma Grave por confirmar avisa os Cuidadores 30 minutos depois da hora prevista (RF-111, RF-112). O teste usa a conta fictícia `ana@exemplo.pt` e a ficha de Maria Fictícia Santos dos dados iniciais fictícios, porque o backend não gera tomas anteriores à criação da ficha (`Ficha.AtivaDesdeUtc`) e o teste precisa de uma toma com a hora prevista já passada.
+
+| Instante | Acontecimento |
+|---|---|
+| 23:11:09 | Tratamento Grave com uma toma prevista às 22:44 (pendente); instante-limite dos Cuidadores às 23:14:00 |
+| 23:11:10 | Backend (API) parado: `docker compose stop api` |
+| 23:14:00 | Instante-limite atingido com o backend parado |
+| 23:19:05 | Backend de volta (`docker compose start api`, `/saude` 200), 5 minutos depois do limite |
+| 23:19:04 | Notificação `TomaEmAtraso` criada no primeiro ciclo do processo periódico, durante o arranque (**RNF-042**: ≤ 5 min) |
+| 1 min depois | Consulta à base de dados (`resiliencia-reinicio-bd.txt`): uma só notificação `TomaEmAtraso` desta toma para a Ana (**RNF-043**: sem duplicados) |
 
 ## 4. Conclusões e propostas
 
-- **RNF-015, RNF-010 e RNF-011 cumpridos com margem** no ambiente de demonstração: com 50 utilizadores em simultâneo, o p95 da lista diária (85 ms) fica a 4% do alvo e o da confirmação (96 ms) a 10%, sem erros do servidor. A VM atual tem folga para a carga prevista.
-- **RF-141, RF-118 e RF-119 cumpridos:** uma falha do SMTP nunca impede a notificação na aplicação; os reenvios seguem o intervalo de 5 minutos e o limite de 3; o e-mail fica identificado como não entregue no histórico e é entregue logo que o serviço volta.
+- **RNF-015, RNF-010 e RNF-011 cumpridos nas condições do teste** (desvios à CR2 e à CR3 na secção 2.4), no ambiente de demonstração e com 1 hora de carga: com 50 utilizadores em simultâneo, o p95 da lista diária (183 ms, com 180 itens) corresponde a 9% do alvo e o da confirmação (78 ms) a 8%, sem erros do servidor. A VM atual tem folga para a carga prevista.
+- **RF-141, RF-118 e RF-119 cumpridos com o SMTP indisponível** (ligação recusada): uma falha do SMTP nunca impede a notificação na aplicação; os reenvios seguem o intervalo de 5 minutos e o limite de 3; o e-mail fica identificado como não entregue no histórico e é entregue logo que o serviço volta.
+- **Tempo de espera esgotado do SMTP: não cumprido.** A notificação na aplicação mantém-se (RF-141), mas o envio fica bloqueado enquanto o servidor não responde e para todo o processo periódico (secção 3.4). É um defeito do backend, para corrigir numa Issue própria.
 - **RNF-042 e RNF-043 cumpridos:** as notificações cujo limite passou com o backend parado são criadas no primeiro ciclo depois do reinício, uma só vez.
 
-Propostas (não são defeitos):
+Propostas:
 
-1. Repetir o teste de carga com a rede limitada da CR3 e com 10 fichas por utilizador (CR2) antes da avaliação final, para registar a margem nas condições exatas; o script já aceita outros volumes (`UTILIZADORES`, `DURACAO`).
-2. Retirar da base de dados da demonstração as contas `carga-i087.*@exemplo.pt` e as respetivas fichas, se o grupo quiser a demonstração só com os dados iniciais (a reposição de uma cópia anterior ao teste, da I086, também o faz).
-3. Os testes de resiliência correram numa instância local igual à de demonstração; no ambiente de demonstração só é possível repeti-los desligando o SMTP e parando a API, o que afeta quem o estiver a usar.
+1. Issue para o tempo de espera do envio de e-mails (secção 3.4), com prioridade, porque afeta as notificações de segurança das tomas Graves.
+2. Repetir o teste de carga com a rede limitada da CR3 e com 10 fichas por utilizador (CR2) antes da avaliação final, para registar a margem nas condições exatas; o script já aceita outros volumes (`UTILIZADORES`, `DURACAO`, `TOMAS_POR_MEDICACAO`).
+3. Retirar da base de dados da demonstração as contas `carga-i087.*@exemplo.pt` e as respetivas fichas antes da avaliação da m4 (por exemplo com a reposição de uma cópia anterior ao teste, da I086).
+4. Os testes de resiliência correram num ambiente local igual ao de demonstração; no ambiente de demonstração só é possível repeti-los desligando o SMTP e parando a API, o que afeta quem o estiver a usar.

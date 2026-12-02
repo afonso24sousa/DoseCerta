@@ -1,0 +1,19 @@
+2026-12-02 22:44:51 UTC  Início contra https://localhost; SMTP de teste = smtp-mudo (aceita a ligação e não responde)
+2026-12-02 22:44:52 UTC  Contas fictícias, ficha e associação do Rui (resiliencia-smtp-mudo-rui.1796251491698@exemplo.pt) como Cuidador criadas
+2026-12-02 22:44:52 UTC  N1 registada pela Ana
+2026-12-02 22:44:57 UTC  RF-141: notificações NovaOcorrencia no histórico do Rui (OP-51) = [('NovaOcorrencia', 'Pendente')]
+2026-12-02 22:45:13 UTC  N1: e-mail Pendente, reenvios 0, 1.ª tentativa NULL, última tentativa NULL, próxima 22:45:03 (t0 + 20 s)
+2026-12-02 22:47:00 UTC  N2 registada pela Ana
+2026-12-02 22:54:57 UTC  Ao fim de 10 min, a 1.ª tentativa de N1 continua sem terminar e N2 não foi tentada: o envio está bloqueado à espera do servidor SMTP (sem tempo de espera)
+2026-12-02 22:55:01 UTC  smtp-mudo desligado (a ligação fecha); a seguir a recuperação
+2026-12-02 22:55:17 UTC  N1: e-mail Pendente, reenvios 1, 1.ª tentativa 22:45:03, última tentativa 22:55:05, próxima 23:00:05 (t0 + 624 s)
+2026-12-02 22:55:17 UTC  N2: e-mail Pendente, reenvios 0, 1.ª tentativa NULL, última tentativa NULL, próxima 22:55:05 (t0 + 624 s)
+2026-12-02 22:55:32 UTC  N2: e-mail Pendente, reenvios 0, 1.ª tentativa 22:55:05, última tentativa 22:55:05, próxima 23:00:05 (t0 + 640 s)
+2026-12-02 23:00:44 UTC  N2: e-mail Pendente, reenvios 1, 1.ª tentativa 22:55:05, última tentativa 23:00:33, próxima 23:05:33 (t0 + 951 s)
+2026-12-02 23:00:59 UTC  N1: e-mail Pendente, reenvios 2, 1.ª tentativa 22:45:03, última tentativa 23:00:33, próxima 23:05:33 (t0 + 967 s)
+2026-12-02 23:05:38 UTC  N2: e-mail Pendente, reenvios 2, 1.ª tentativa 22:55:05, última tentativa 23:05:33, próxima 23:10:33 (t0 + 1246 s)
+2026-12-02 23:05:54 UTC  N1: e-mail NaoEntregue, reenvios 3, 1.ª tentativa 22:45:03, última tentativa 23:05:33, próxima NULL (t0 + 1261 s)
+2026-12-02 23:10:45 UTC  N2: e-mail NaoEntregue, reenvios 3, 1.ª tentativa 22:55:05, última tentativa 23:10:33, próxima NULL (t0 + 1553 s)
+2026-12-02 23:10:46 UTC  Histórico do Rui (OP-51): [('NovaOcorrencia', 'NaoEntregue'), ('NovaOcorrencia', 'NaoEntregue')]
+2026-12-02 23:10:47 UTC  Exportados: resiliencia-smtp-mudo-bd.txt (consultas e resultados) e resiliencia-smtp-mudo-api.log (12 linhas)
+2026-12-02 23:10:47 UTC  Resultado: BLOQUEADO enquanto o servidor não respondeu; depois: N1 = NaoEntregue com 3 reenvios, N2 = NaoEntregue com 3 reenvios (esperado: cada tentativa termina por tempo de espera esgotado e, no fim, NaoEntregue com 3 reenvios)

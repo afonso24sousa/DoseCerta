@@ -1,0 +1,14 @@
+-- E-mails das ocorrências para resiliencia-emails-rui.1796250178308@exemplo.pt (tabela EnvioEmail)
+-- 2026-12-02 22:39:17 UTC
+SELECT n.Tipo, LEFT(n.Mensagem, 40) AS Mensagem, e.Estado, e.Reenvios,
+       CONVERT(char(8), e.CriadoEmUtc, 108) AS Criado, CONVERT(char(8), e.PrimeiraTentativaEmUtc, 108) AS Primeira,
+       CONVERT(char(8), e.UltimaTentativaEmUtc, 108) AS Ultima, CONVERT(char(8), e.ProximaTentativaEmUtc, 108) AS Proxima
+FROM dbo.EnvioEmail e JOIN dbo.Notificacao n ON n.Id = e.NotificacaoId
+WHERE e.EnderecoDestino = 'resiliencia-emails-rui.1796250178308@exemplo.pt' AND n.Tipo = 'NovaOcorrencia'
+ORDER BY e.CriadoEmUtc;
+
+Tipo|Mensagem|Estado|Reenvios|Criado|Primeira|Ultima|Proxima
+----|--------|------|--------|------|--------|------|-------
+NovaOcorrencia|Ana Fictícia registou uma ocorrência na |NaoEntregue|3|22:23:03|22:23:03|22:38:03|NULL
+NovaOcorrencia|Ana Fictícia registou uma ocorrência na |Enviado|2|22:29:03|22:29:03|22:39:03|NULL
+

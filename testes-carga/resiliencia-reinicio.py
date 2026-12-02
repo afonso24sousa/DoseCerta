@@ -1,115 +1,88 @@
-"""DoseCerta (G07) - Teste de recuperação de eventos depois de reiniciar o backend (Issue I087; RNF-042).
+"""DoseCerta (G07) - Teste de recuperação de eventos depois de reiniciar o backend (Issue I087; RNF-042, RNF-043).
 
 Uma toma Grave por confirmar avisa os Cuidadores 30 minutos depois da hora prevista (RF-111, RF-112). O backend é
 parado antes desse instante-limite e só volta depois dele: a notificação tem de ser criada no máximo 5 minutos depois
 de o backend voltar a funcionar, e só uma vez (RNF-042, RNF-043). Só dados fictícios (@exemplo.pt).
 
-Uso: python resiliencia-reinicio.py <url base> "<comando para parar a API>" "<comando para arrancar a API>" [registo]
-        [<e-mail> <palavra-passe> <ficha>]
+Corre contra o ambiente local de ensaio (deploy/azure com o override docker-compose.resiliencia.yml): o script para e
+arranca a API com o docker compose e verifica as notificações da toma na base de dados (exportadas para resultados/).
+
+Uso: python resiliencia-reinicio.py <url base> <pasta deploy/azure> [<e-mail> <palavra-passe> <ficha>]
 A ficha tem de existir antes da hora prevista da toma: o backend não gera tomas anteriores à criação da ficha
 (Ficha.AtivaDesdeUtc). Por isso o teste usa uma conta e uma ficha fictícias já existentes (por omissão as dos dados
 iniciais fictícios, ana@exemplo.pt e a ficha de Maria Fictícia Santos).
 """
 import json
-import ssl
-import subprocess
+import os
 import sys
 import time
-import urllib.error
-import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-BASE = sys.argv[1].rstrip('/')
-PARAR, ARRANCAR = sys.argv[2], sys.argv[3]
-REGISTO = sys.argv[4] if len(sys.argv) > 4 else 'resiliencia-reinicio.log'
+from comum import PASTA_TESTES, Ensaio
+
+NOME = 'resiliencia-reinicio'
 LISBOA = ZoneInfo('Europe/Lisbon')
-sys.stdout.reconfigure(encoding='utf-8')  # consola do Windows
-CTX = ssl.create_default_context()
-CTX.check_hostname = False
-CTX.verify_mode = ssl.CERT_NONE  # certificado local do Caddy (localhost)
+RESULTADOS = os.path.join(PASTA_TESTES, 'resultados')
+BD = os.path.join(RESULTADOS, f'{NOME}-bd.txt')
+ensaio = Ensaio(sys.argv[1], sys.argv[2], os.path.join(RESULTADOS, f'{NOME}.log'))
+open(BD, 'w', encoding='utf-8').close()
+EMAIL = sys.argv[3] if len(sys.argv) > 5 else 'ana@exemplo.pt'
+PALAVRA_PASSE = sys.argv[4] if len(sys.argv) > 5 else 'Demo2026x'
+FICHA = sys.argv[5] if len(sys.argv) > 5 else '00000000-0000-4000-8000-000000000101'
 
-
-def log(texto):
-    linha = f'{datetime.now(timezone.utc):%H:%M:%S} UTC  {texto}'
-    print(linha, flush=True)
-    with open(REGISTO, 'a', encoding='utf-8') as f:
-        f.write(linha + '\n')
-
-
-def pedido(metodo, caminho, corpo=None, token=None):
-    dados = json.dumps(corpo).encode() if corpo is not None else None
-    req = urllib.request.Request(f'{BASE}/api/v1{caminho}', data=dados, method=metodo)
-    req.add_header('Content-Type', 'application/json')
-    if token:
-        req.add_header('Authorization', f'Bearer {token}')
-    try:
-        with urllib.request.urlopen(req, context=CTX, timeout=15) as r:
-            texto = r.read().decode()
-            return r.status, (json.loads(texto) if texto else None)
-    except urllib.error.HTTPError as e:
-        return e.code, e.read().decode()
-    except (urllib.error.URLError, ConnectionError, TimeoutError) as e:
-        return 0, str(e)
-
-
-def esperar_saude(limite_s=180):
-    fim = time.time() + limite_s
-    while time.time() < fim:
-        try:
-            with urllib.request.urlopen(f'{BASE}/saude', context=CTX, timeout=10) as r:
-                if r.status == 200:
-                    return True
-        except (urllib.error.URLError, ConnectionError, TimeoutError):
-            pass
-        time.sleep(2)
-    return False
-
-
-open(REGISTO, 'w', encoding='utf-8').close()
-EMAIL = sys.argv[5] if len(sys.argv) > 7 else 'ana@exemplo.pt'
-PALAVRA_PASSE = sys.argv[6] if len(sys.argv) > 7 else 'Demo2026x'
-FICHA = sys.argv[7] if len(sys.argv) > 7 else '00000000-0000-4000-8000-000000000101'
-estado, sessao = pedido('POST', '/auth/login', {'email': EMAIL, 'palavraPasse': PALAVRA_PASSE})
+estado, sessao = ensaio.pedido('POST', '/auth/login', {'email': EMAIL, 'palavraPasse': PALAVRA_PASSE})
 assert estado == 200, (estado, sessao)
 token = sessao['token']
-ficha = {'id': FICHA}
 
 agora_lx = datetime.now(LISBOA)
 prevista = (agora_lx - timedelta(minutes=27)).replace(second=0, microsecond=0)
 assert prevista.date() == agora_lx.date(), 'Perto da meia-noite: repetir mais tarde'
 limite = prevista + timedelta(minutes=30)
 MEDICAMENTO = f'Insulina Reinicio {int(time.time())}'
-estado, corpo = pedido('POST', f"/fichas/{ficha['id']}/tratamentos", {
+estado, corpo = ensaio.pedido('POST', f'/fichas/{FICHA}/tratamentos', {
     'medicamento': MEDICAMENTO, 'dose': '10 UI', 'grauImportancia': 'Grave',
     'dataInicio': f'{agora_lx:%Y-%m-%d}', 'dataFim': f'{agora_lx:%Y-%m-%d}', 'horarios': [f'{prevista:%H:%M}']}, token)
 assert estado == 201, (estado, corpo)
-log(f'Toma Grave prevista às {prevista:%H:%M} (Lisboa); instante-limite dos Cuidadores às {limite:%H:%M:%S}')
+ensaio.log(f'Toma Grave de «{MEDICAMENTO}» prevista às {prevista:%H:%M} (Lisboa) na ficha {FICHA}; '
+           f'instante-limite dos Cuidadores às {limite:%H:%M:%S}')
 
-subprocess.run(PARAR, shell=True, check=True, capture_output=True)
-log('Backend parado (antes do instante-limite)')
+ensaio.compose('stop', 'api')
+ensaio.log('Backend (API) parado antes do instante-limite: docker compose stop api')
 espera = (limite - datetime.now(LISBOA)).total_seconds() + 5 * 60
-log(f'Backend parado durante o instante-limite; volta {int(espera)} s depois de agora')
+ensaio.log(f'O instante-limite passa com o backend parado; a API volta {int(espera)} s depois de agora')
 time.sleep(max(espera, 0))
-subprocess.run(ARRANCAR, shell=True, check=True, capture_output=True)
-assert esperar_saude(), 'O backend não voltou a responder'
+ensaio.compose('start', 'api')
+assert ensaio.esperar_saude(), 'O backend não voltou a responder'
 reinicio = time.time()
-log('Backend de volta (/saude 200)')
+ensaio.log('Backend de volta: docker compose start api e /saude 200')
 
 criada = None
 while time.time() - reinicio < 10 * 60:
-    estado, lista = pedido('GET', '/notificacoes', token=token)
+    estado, lista = ensaio.pedido('GET', '/notificacoes', token=token)
     if estado == 200:
         da_toma = [n for n in lista if MEDICAMENTO in json.dumps(n, ensure_ascii=False)]
         if da_toma:
             criada = time.time() - reinicio
-            log(f'Notificação criada {int(criada)} s depois do reinício: {da_toma[0].get("tipo")} '
-                f'criadaEm {da_toma[0].get("criadaEm")}; {len(da_toma)} notificação(ões) desta toma')
+            ensaio.log(f'Notificação no histórico (OP-51) {int(criada)} s depois do /saude 200: {da_toma[0].get("tipo")} '
+                       f'criadaEm {da_toma[0].get("criadaEm")}')
             break
     time.sleep(10)
 
 time.sleep(60)
-_, lista = pedido('GET', '/notificacoes', token=token)
-repetidas = len([n for n in lista if MEDICAMENTO in json.dumps(n, ensure_ascii=False)])
-log(f'Resultado: criada {"em " + str(int(criada)) + " s" if criada is not None else "NÃO"} '
-    f'(alvo ≤ 300 s); notificações desta toma 1 min depois: {repetidas} (alvo 1, RNF-043)')
+CONSULTA = f"""SELECT n.Tipo, u.Email AS Destinatario, CONVERT(char(8), t.PrevistaEmUtc, 108) AS TomaPrevista,
+       CONVERT(char(8), n.InstanteLimiteUtc, 108) AS InstanteLimite, CONVERT(char(8), n.CriadaEmUtc, 108) AS CriadaEm
+FROM dbo.Notificacao n
+JOIN dbo.Toma t ON t.Id = n.ReferenciaId
+JOIN dbo.Tratamento tr ON tr.Id = t.TratamentoId
+JOIN dbo.Utilizador u ON u.Id = n.DestinatarioId
+WHERE tr.Medicamento = '{MEDICAMENTO}'
+ORDER BY n.CriadaEmUtc;"""
+ensaio.exportar_sql(BD, 'Notificações da toma do teste (1 minuto depois da primeira), para todos os destinatários', CONSULTA)
+linhas = ensaio.linhas_sql(CONSULTA)
+para_ana = [x for x in linhas if x[1].strip() == EMAIL and x[0].strip() == 'TomaEmAtraso']
+ensaio.log(f'Base de dados: {len(linhas)} notificação(ões) da toma; TomaEmAtraso para {EMAIL}: {len(para_ana)} '
+           f'({", ".join("criada às " + x[4].strip() + " com limite " + x[3].strip() for x in para_ana)})')
+ensaio.log(f'Resultado: criada {"em " + str(int(criada)) + " s" if criada is not None else "NÃO"} depois do reinício '
+           f'(alvo ≤ 300 s, RNF-042); TomaEmAtraso para {EMAIL}: {len(para_ana)} (alvo 1, RNF-043); '
+           f'exportado em {os.path.basename(BD)}')

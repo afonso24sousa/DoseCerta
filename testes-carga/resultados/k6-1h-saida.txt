@@ -1,0 +1,8 @@
+time="2026-12-02T23:19:33Z" level=info msg="teardown: 100 tomas por confirmar confirmadas no fim" source=console
+
+{
+  "lista_diaria_p95_ms": 182.68095599999998,
+  "confirmar_toma_p95_ms": 78.33536854999998,
+  "erros_servidor": 0,
+  "pedidos": 18650
+}

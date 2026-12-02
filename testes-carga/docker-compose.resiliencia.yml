@@ -1,0 +1,33 @@
+# DoseCerta (G07) - Override do deploy/azure/docker-compose.yml para os testes de resiliência da I087 (só num ambiente
+# local de ensaio, nunca no ambiente de demonstração). Aponta a API para um SMTP de teste com o nome smtp-teste, que pode
+# ser um de dois serviços, ligados só quando o teste o pede (perfis):
+#   - mailpit (perfil smtp): SMTP de teste que aceita e guarda as mensagens (caixa em http://127.0.0.1:8025);
+#   - smtp-mudo (perfil smtp-mudo): aceita a ligação TCP e nunca responde (tempo de espera esgotado do SMTP).
+# Sem nenhum dos dois ligado, o nome smtp-teste não resolve e o envio falha logo (SMTP desligado).
+#
+# Uso, a partir de deploy/azure (ver testes-carga/README.md):
+#   docker compose -f docker-compose.yml -f ../../testes-carga/docker-compose.resiliencia.yml up -d --build
+services:
+  api:
+    environment:
+      Email__Servidor: "smtp-teste"
+      Email__Porta: "1025"
+      Email__UsarTls: "false"
+      Email__Utilizador: ""
+      Email__PalavraPasse: ""
+      Email__Remetente: "dosecerta@exemplo.pt"
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports:
+      - "127.0.0.1:8025:8025"
+    networks:
+      default:
+        aliases: [smtp-teste]
+    profiles: ["smtp"]
+  smtp-mudo:
+    image: python:3.12-alpine
+    command: ["python", "-c", "import socket; s = socket.create_server(('', 1025)); c = []; [c.append(s.accept()) for _ in iter(int, 1)]"]
+    networks:
+      default:
+        aliases: [smtp-teste]
+    profiles: ["smtp-mudo"]

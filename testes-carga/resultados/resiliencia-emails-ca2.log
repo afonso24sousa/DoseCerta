@@ -1,8 +1,12 @@
-13:08:35 UTC  Início do teste de resiliência contra https://localhost (SMTP desligado)
-13:08:36 UTC  Contas fictícias, ficha e associação do Rui como Cuidador criadas
-13:09:16 UTC  CA2: ocorrência registada pela Ana com o SMTP desligado
-13:10:01 UTC  CA2: e-mail da notificação = Pendente depois da 1.ª tentativa (SMTP desligado)
-13:10:01 UTC  CA2: SMTP ligado antes do 1.º reenvio
-13:10:01 UTC  CA2: e-mail None -> Pendente (t0 + 45 s)
-13:14:48 UTC  CA2: e-mail Pendente -> Enviado (t0 + 332 s)
-13:14:48 UTC  Resultado CA2: e-mail = Enviado (esperado Enviado no reenvio seguinte)
+2026-12-02 22:39:28 UTC  Início (só CA2) contra https://localhost; SMTP de teste desligado
+2026-12-02 22:39:28 UTC  Contas fictícias, ficha e associação do Rui (resiliencia-emails-ca2-rui.1796251168253@exemplo.pt) como Cuidador criadas
+2026-12-02 22:39:28 UTC  N1 registada pela Ana (SMTP desligado)
+2026-12-02 22:39:34 UTC  RF-141: N1 no histórico do Rui (OP-51) com o e-mail = Pendente
+2026-12-02 22:39:34 UTC  N1: e-mail Pendente, reenvios 0, 1.ª tentativa NULL, última tentativa NULL, próxima 22:39:33 (t0 + 5 s)
+2026-12-02 22:39:45 UTC  N1: e-mail Pendente, reenvios 0, 1.ª tentativa 22:39:33, última tentativa 22:39:33, próxima 22:44:33 (t0 + 16 s)
+2026-12-02 22:39:45 UTC  SMTP de teste ligado depois da 1.ª tentativa falhada e antes do 1.º reenvio
+2026-12-02 22:44:37 UTC  N1: e-mail Enviado, reenvios 1, 1.ª tentativa 22:39:33, última tentativa 22:44:33, próxima NULL (t0 + 308 s)
+2026-12-02 22:44:37 UTC  Histórico do Rui (OP-51): N1 com o e-mail = Enviado
+2026-12-02 22:44:38 UTC  Caixa de teste do Rui no Mailpit: ['DoseCerta: tem uma nova notificação', 'DoseCerta: recebeu um convite para uma ficha']
+2026-12-02 22:44:38 UTC  Exportados: resiliencia-emails-ca2-bd.txt (consulta e resultado) e resiliencia-emails-ca2-api.log (2 linhas)
+2026-12-02 22:44:38 UTC  Resultado: N1 = Enviado (esperado Enviado no reenvio seguinte)

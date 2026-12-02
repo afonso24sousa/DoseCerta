@@ -1,0 +1,15 @@
+-- Notificações da toma do teste (1 minuto depois da primeira), para todos os destinatários
+-- 2026-12-02 23:20:05 UTC
+SELECT n.Tipo, u.Email AS Destinatario, CONVERT(char(8), t.PrevistaEmUtc, 108) AS TomaPrevista,
+       CONVERT(char(8), n.InstanteLimiteUtc, 108) AS InstanteLimite, CONVERT(char(8), n.CriadaEmUtc, 108) AS CriadaEm
+FROM dbo.Notificacao n
+JOIN dbo.Toma t ON t.Id = n.ReferenciaId
+JOIN dbo.Tratamento tr ON tr.Id = t.TratamentoId
+JOIN dbo.Utilizador u ON u.Id = n.DestinatarioId
+WHERE tr.Medicamento = 'Insulina Reinicio 1796253069'
+ORDER BY n.CriadaEmUtc;
+
+Tipo|Destinatario|TomaPrevista|InstanteLimite|CriadaEm
+----|------------|------------|--------------|--------
+TomaEmAtraso|ana@exemplo.pt|22:44:00|23:14:00|23:19:04
+
