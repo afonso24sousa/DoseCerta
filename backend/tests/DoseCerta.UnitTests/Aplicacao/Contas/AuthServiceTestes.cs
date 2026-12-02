@@ -153,14 +153,37 @@ public class AuthServiceTestes
     public async Task TerminarSessaoRevogaACredencial()
     {
         var jti = Guid.NewGuid();
-        Assert.True(await this.servico.CredencialAceiteAsync(jti, CancellationToken.None));
+        var conta = new Utilizador("Ana", "ana@exemplo.pt", "hash", Agora);
+        this.repositorios.Utilizadores.Add(conta);
+        Assert.True(await this.servico.CredencialAceiteAsync(jti, conta.Id, conta.CarimboSeguranca, CancellationToken.None));
 
         await this.servico.TerminarSessaoAsync(jti, Guid.NewGuid(), Agora.AddHours(8), CancellationToken.None);
         await this.servico.TerminarSessaoAsync(jti, Guid.NewGuid(), Agora.AddHours(8), CancellationToken.None);
 
-        Assert.False(await this.servico.CredencialAceiteAsync(jti, CancellationToken.None));
+        Assert.False(await this.servico.CredencialAceiteAsync(jti, conta.Id, conta.CarimboSeguranca, CancellationToken.None));
         var sessao = Assert.Single(this.repositorios.Sessoes);
         Assert.Equal(Agora, sessao.RevogadaEmUtc);
+    }
+
+    /// <summary>
+    /// RF-015, RF-016: um token com o carimbo anterior à alteração da palavra-passe, sem carimbo ou de uma conta
+    /// inexistente deixa de ser aceite.
+    /// </summary>
+    /// <returns>Uma tarefa assíncrona.</returns>
+    [Fact]
+    public async Task CredencialAnteriorAAlteracaoDaPalavraPasseNaoEAceite()
+    {
+        var conta = new Utilizador("Ana", "ana@exemplo.pt", "hash", Agora);
+        this.repositorios.Utilizadores.Add(conta);
+        var jti = Guid.NewGuid();
+        var carimboAntigo = conta.CarimboSeguranca;
+
+        conta.AlterarPalavraPasse("novo-hash");
+
+        Assert.False(await this.servico.CredencialAceiteAsync(jti, conta.Id, carimboAntigo, CancellationToken.None));
+        Assert.False(await this.servico.CredencialAceiteAsync(jti, conta.Id, null, CancellationToken.None));
+        Assert.False(await this.servico.CredencialAceiteAsync(jti, Guid.NewGuid(), conta.CarimboSeguranca, CancellationToken.None));
+        Assert.True(await this.servico.CredencialAceiteAsync(jti, conta.Id, conta.CarimboSeguranca, CancellationToken.None));
     }
 
     /// <summary>
