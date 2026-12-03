@@ -4,8 +4,10 @@
 # e da escrita do .env. Pode também ser executado à mão na VM: bash deploy/azure/publicar.sh
 #
 # Passos: SQL Server até ficar healthy; base de dados e utilizador da API (init-db.sql, idempotente);
+# cópia de segurança «antes-de-publicar» e etiqueta da versão em funcionamento como anterior (I086);
 # construção da imagem e arranque da API e do Caddy (a API aplica as migrações ao arrancar);
-# limpeza das imagens antigas. A espera pelo /saude e os dados fictícios ficam no workflow.
+# limpeza das imagens antigas; cópia diária no cron (I086). A espera pelo /saude e os dados fictícios
+# ficam no workflow.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -21,17 +23,38 @@ set -a
 . ./.env
 set +a
 
-echo "1/4 SQL Server"
+echo "1/6 SQL Server"
 docker compose up -d --wait sqlserver
 
-echo "2/4 Base de dados e utilizador da API (init-db.sql)"
+echo "2/6 Base de dados e utilizador da API (init-db.sql)"
 docker compose exec -T -e DOSECERTA_APP_PASSWORD sqlserver sh -c \
   'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" exec /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -I -i /dosecerta/init-db.sql'
 
-echo "3/4 Construção e arranque da API e do Caddy"
+echo "3/6 Cópia de segurança e versão anterior (I086)"
+EM_FUNCIONAMENTO="$(docker compose images -q api 2>/dev/null | head -n 1)"
+if [ -n "$EM_FUNCIONAMENTO" ]; then
+  bash ./copia-seguranca.sh antes-de-publicar
+  # A imagem que está a funcionar fica guardada para repor-versao-anterior.sh; image prune não a apaga.
+  docker tag "$EM_FUNCIONAMENTO" dosecerta-demo-api:anterior
+else
+  echo "Primeira publicação nesta instância: sem cópia nem versão anterior."
+fi
+
+echo "4/6 Construção e arranque da API e do Caddy"
 docker compose up -d --build --remove-orphans
 
-echo "4/4 Limpeza de imagens antigas"
+echo "5/6 Limpeza de imagens antigas"
 docker image prune -f
+
+echo "6/6 Cópia de segurança diária no cron do utilizador (03:30 UTC, I086)"
+PASTA_COPIAS="${PASTA_COPIAS:-/srv/dosecerta/copias}"
+mkdir -p "$PASTA_COPIAS"
+LINHA_CRON="30 3 * * * cd $(pwd) && bash copia-seguranca.sh diaria >> $PASTA_COPIAS/registo.log 2>&1"
+if command -v crontab >/dev/null 2>&1; then
+  { crontab -l 2>/dev/null | grep -v 'copia-seguranca.sh' || true; echo "$LINHA_CRON"; } | crontab -
+  crontab -l | grep 'copia-seguranca.sh'
+else
+  echo "::warning::Sem crontab no servidor: a cópia diária não ficou agendada." >&2
+fi
 
 docker compose ps
