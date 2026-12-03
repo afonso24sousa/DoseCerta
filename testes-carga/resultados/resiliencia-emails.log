@@ -1,0 +1,19 @@
+2026-12-02 22:22:57 UTC  Início (cenário completo) contra https://localhost; SMTP de teste desligado
+2026-12-02 22:22:59 UTC  Contas fictícias, ficha e associação do Rui (resiliencia-emails-rui.1796250178308@exemplo.pt) como Cuidador criadas
+2026-12-02 22:23:00 UTC  N1 registada pela Ana (SMTP desligado)
+2026-12-02 22:23:05 UTC  RF-141: N1 no histórico do Rui (OP-51) com o e-mail = Pendente
+2026-12-02 22:23:05 UTC  N1: e-mail Pendente, reenvios 0, 1.ª tentativa NULL, última tentativa NULL, próxima 22:23:03 (t0 + 5 s)
+2026-12-02 22:23:21 UTC  N1: e-mail Pendente, reenvios 0, 1.ª tentativa 22:23:03, última tentativa 22:23:03, próxima 22:28:03 (t0 + 20 s)
+2026-12-02 22:28:15 UTC  N1: e-mail Pendente, reenvios 1, 1.ª tentativa 22:23:03, última tentativa 22:28:03, próxima 22:33:03 (t0 + 315 s)
+2026-12-02 22:29:01 UTC  N2 registada pela Ana (SMTP ainda desligado)
+2026-12-02 22:29:17 UTC  N2: e-mail Pendente, reenvios 0, 1.ª tentativa 22:29:03, última tentativa 22:29:03, próxima 22:34:03 (t0 + 377 s)
+2026-12-02 22:33:22 UTC  N1: e-mail Pendente, reenvios 2, 1.ª tentativa 22:23:03, última tentativa 22:33:03, próxima 22:38:03 (t0 + 622 s)
+2026-12-02 22:34:24 UTC  N2: e-mail Pendente, reenvios 1, 1.ª tentativa 22:29:03, última tentativa 22:34:03, próxima 22:39:03 (t0 + 683 s)
+2026-12-02 22:38:15 UTC  N1: e-mail NaoEntregue, reenvios 3, 1.ª tentativa 22:23:03, última tentativa 22:38:03, próxima NULL (t0 + 914 s)
+2026-12-02 22:38:15 UTC  Histórico do Rui (OP-51): N1 com o e-mail = NaoEntregue
+2026-12-02 22:38:15 UTC  SMTP de teste ligado (depois de N1 ficar NaoEntregue, antes do reenvio seguinte de N2)
+2026-12-02 22:39:17 UTC  N2: e-mail Enviado, reenvios 2, 1.ª tentativa 22:29:03, última tentativa 22:39:03, próxima NULL (t0 + 977 s)
+2026-12-02 22:39:17 UTC  Histórico do Rui (OP-51): N1 = NaoEntregue; N2 = Enviado
+2026-12-02 22:39:18 UTC  Caixa de teste do Rui no Mailpit: ['DoseCerta: tem uma nova notificação']
+2026-12-02 22:39:18 UTC  Exportados: resiliencia-emails-bd.txt (consulta e resultado) e resiliencia-emails-api.log (10 linhas)
+2026-12-02 22:39:18 UTC  Resultado: N1 = NaoEntregue com 3 reenvios (esperado NaoEntregue com 3); N2 = Enviado (esperado Enviado)
