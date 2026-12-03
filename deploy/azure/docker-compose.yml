@@ -47,7 +47,9 @@ services:
     restart: unless-stopped
 
   caddy:
-    image: caddy:2
+    build:
+      context: ../../frontend-web
+      dockerfile: ../deploy/azure/Dockerfile.web   # Angular + Caddy (ver Dockerfile.web)
     ports:
       - "80:80"
       - "443:443"

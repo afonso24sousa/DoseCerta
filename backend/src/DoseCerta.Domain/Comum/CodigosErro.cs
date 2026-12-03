@@ -18,7 +18,7 @@ public static class CodigosErro
     public const string CredenciaisInvalidas = "CREDENCIAIS_INVALIDAS";
 
     /// <summary>
-    /// Pedido sem token, com token expirado, alterado ou terminado (401).
+    /// Pedido sem token, com token expirado, alterado, terminado ou anterior à última alteração da palavra-passe (401).
     /// </summary>
     public const string NaoAutenticado = "NAO_AUTENTICADO";
 

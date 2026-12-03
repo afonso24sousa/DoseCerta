@@ -9,7 +9,7 @@ namespace DoseCerta.Api.Seguranca;
 
 /// <summary>
 /// Eventos da autenticação JWT: responde 401 <c>NAO_AUTENTICADO</c> a pedidos sem token válido
-/// (RF-017, RNF-009) e recusa os tokens de sessões terminadas (RF-016).
+/// (RF-017, RNF-009) e recusa os tokens de sessões terminadas ou emitidos antes da última alteração da palavra-passe (RF-015, RF-016).
 /// </summary>
 public class ValidadorDeCredencial : JwtBearerEvents
 {
@@ -28,10 +28,11 @@ public class ValidadorDeCredencial : JwtBearerEvents
             return;
         }
 
-        var jti = context.Principal.FindFirst("jti")?.Value;
         var servico = context.HttpContext.RequestServices.GetRequiredService<AuthService>();
-        if (!Guid.TryParse(jti, out var id)
-            || !await servico.CredencialAceiteAsync(id, context.HttpContext.RequestAborted).ConfigureAwait(false))
+        Guid? carimbo = Guid.TryParse(context.Principal.FindFirst("sec")?.Value, out var valor) ? valor : null;
+        if (!Guid.TryParse(context.Principal.FindFirst("jti")?.Value, out var id)
+            || !Guid.TryParse(context.Principal.FindFirst("sub")?.Value, out var utilizadorId)
+            || !await servico.CredencialAceiteAsync(id, utilizadorId, carimbo, context.HttpContext.RequestAborted).ConfigureAwait(false))
         {
             context.Fail(MensagemNaoAutenticado);
         }
