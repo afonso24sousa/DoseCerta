@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # DoseCerta (G07) - Repõe a base de dados e os documentos a partir de uma cópia de segurança (Issue I086, RNF-034).
 # Corre no servidor, na pasta deploy/azure, com o .env da publicação. Serve também para uma instância nova:
-# basta o .env, a pasta deploy/azure e backend/ (como deixa a publicação) e a pasta da cópia.
+# basta o .env, as pastas deploy/azure, backend/ e frontend-web/ (como deixa a publicação) e a pasta da cópia.
 #
 # Uso: repor-copia.sh <pasta da cópia | ultima> --confirmar
 #   ultima       a cópia completa mais recente em $PASTA_COPIAS (por omissão /srv/dosecerta/copias)
@@ -9,7 +9,9 @@
 #
 # Passos: verifica as somas de controlo; faz uma cópia «antes-de-repor» do estado atual (se houver base de dados);
 # para a API; RESTORE DATABASE ... WITH REPLACE; volta a ligar o utilizador dosecerta_app ao login (init-db.sql);
-# substitui os documentos; arranca a API e o Caddy.
+# substitui os documentos; arranca a API e o Caddy (constrói as imagens que faltarem, numa instância nova).
+# A API arranca com a imagem dosecerta-demo-api:latest: o repor-versao-anterior.sh troca as etiquetas antes de chamar
+# este script, para arrancar já a versão anterior.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -93,6 +95,7 @@ docker compose run --rm --no-deps -T -u 0 --entrypoint sh api -c \
   < "$COPIA/documentos.tar.gz"
 
 echo "7/7 Arranque da API e do Caddy"
-docker compose up -d --no-build api caddy
+# Sem --no-build: as imagens existentes não são reconstruídas; numa instância nova constrói a do Caddy com o site (I040).
+docker compose up -d api caddy
 docker compose ps
 echo "Reposição concluída a partir de $COPIA. Verificar: curl -s https://$DOMINIO/saude"

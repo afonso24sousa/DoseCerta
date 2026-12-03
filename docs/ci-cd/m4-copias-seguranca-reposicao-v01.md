@@ -12,7 +12,7 @@
 
 | Versão | Alterações |
 |---|---|
-| v01 | Primeira versão: cópia diária da base de dados e dos documentos com retenção de 7 dias, cópia antes de cada publicação, reposição de uma cópia, reposição da versão anterior da API, workflow de manutenção e exercício de recuperação |
+| v01 | Primeira versão: cópia diária da base de dados e dos documentos com retenção de 7 dias, cópia antes de cada publicação, reposição de uma cópia, reposição da versão anterior da API, workflow de manutenção e exercício de recuperação. Correções do pedido de alterações da revisão (D1: com `--com-copia`, a versão anterior arranca diretamente sobre a cópia reposta; D2: ensaio de recuperação numa instância nova com 5 fichas) e ajuste ao site web publicado no mesmo `docker compose` (#162) |
 
 ## 1. Resumo
 
@@ -78,6 +78,8 @@ Passos: cópia `antes-de-repor`; a versão em funcionamento fica como `dosecerta
 bash repor-versao-anterior.sh --confirmar --com-copia <AAAAMMDDTHHMMSSZ>-antes-de-publicar
 ```
 
+Com `--com-copia`, as etiquetas mudam **antes** da reposição: o `repor-copia.sh` faz a cópia `antes-de-repor`, para a API, repõe a base de dados e os documentos e, no fim, arranca já a versão anterior. A versão que se quer desfazer nunca arranca sobre a base de dados reposta, por isso nunca lhe aplica as suas migrações (`BaseDados__AplicarMigracoesNoArranque=true`). Se a reposição falhar a meio, o script indica como voltar à versão revertida.
+
 A reposição dura até à publicação seguinte: para a tornar definitiva, reverter o Pull Request na `main` (o `backend-cd` publica a versão revertida).
 
 ### 3.3 Repor uma cópia
@@ -87,17 +89,17 @@ bash repor-copia.sh ultima --confirmar                # a cópia mais recente
 bash repor-copia.sh 20261202T033000Z-diaria --confirmar
 ```
 
-Passos: verificação das somas de controlo; SQL Server; cópia `antes-de-repor` do estado atual (se existir); paragem da API e do Caddy; `RESTORE DATABASE ... WITH REPLACE, CHECKSUM`; `init-db.sql`, que cria o login `dosecerta_app` se faltar e volta a ligar o utilizador da base de dados ao login (numa instância nova o SID é diferente); substituição dos documentos, com o dono da API; arranque da API e do Caddy.
+Passos: verificação das somas de controlo; SQL Server; cópia `antes-de-repor` do estado atual (se existir); paragem da API e do Caddy; `RESTORE DATABASE ... WITH REPLACE, CHECKSUM`; `init-db.sql`, que cria o login `dosecerta_app` se faltar e volta a ligar o utilizador da base de dados ao login (numa instância nova o SID é diferente); substituição dos documentos, com o dono da API; arranque da API e do Caddy (sem `--no-build`: as imagens existentes não são reconstruídas e, numa instância nova, é construída a imagem do Caddy com o site web).
 
 ### 3.4 Recuperação numa instância nova (RNF-034)
 
 1. Criar a VM e o utilizador `dosecerta` como na secção 10 de `m3-descricao-pipeline-ci-cd-v03.md`.
 2. Copiar a pasta da cópia para `/srv/dosecerta/copias/` (por exemplo com `scp` a partir de uma cópia descarregada, secção 6).
-3. Publicar a aplicação: workflow `backend-cd` (`workflow_dispatch`), que envia `backend/` e `deploy/azure/`, escreve o `.env` e cria a base de dados vazia.
+3. Publicar a aplicação: workflow `backend-cd` (`workflow_dispatch`), que envia `backend/`, `frontend-web/` e `deploy/azure/`, escreve o `.env` e cria a base de dados vazia.
 4. Repor a cópia: `bash repor-copia.sh <cópia> --confirmar` (ou o workflow de manutenção com `repor-copia`).
 5. Verificar `/saude`, o início de sessão e 5 fichas de teste; registar o tempo total.
 
-Se a publicação do passo 3 falhar depois de enviar os ficheiros e o `.env`, o `repor-copia.sh` funciona na mesma sem base de dados nem imagem da API: arranca o SQL Server e constrói a imagem da API antes de repor os documentos.
+Se a publicação do passo 3 falhar depois de enviar os ficheiros e o `.env`, o `repor-copia.sh` funciona na mesma sem base de dados nem imagem da API: arranca o SQL Server e constrói a imagem da API antes de repor os documentos, e a do Caddy no arranque final.
 
 ## 4. Workflow `demonstracao-manutencao`
 
@@ -128,6 +130,16 @@ Feito com a pasta `deploy/azure` e `backend/` numa cópia isolada, com o Docker 
 | 9 cópias `diaria` seguidas | Ficam as 7 mais recentes; as cópias de outros tipos não são apagadas | — |
 | Perda total (`docker compose down -v`, imagens da API e documentos apagados) e `repor-copia.sh ultima --confirmar` | Instância nova reposta: `/saude` 200, 4 utilizadores, 3 fichas fictícias, documento e início de sessão | 16 s (com a cache de construção do Docker; numa VM nova acresce a construção da imagem da API) |
 
+Ensaio das correções (2026-12-02, 23:22 a 23:29 UTC), com a branch atualizada com a `main` (site web na imagem do Caddy, #162), os dados iniciais fictícios mais 2 fichas fictícias e um documento de teste (5 fichas, 4 utilizadores, 1 documento). Registos anexados às CORREÇÕES CONCLUÍDAS da Issue #163.
+
+| Ensaio | Resultado | Duração |
+|---|---|---|
+| Primeira publicação (`publicar.sh`) e dados | API e Caddy (com o site) construídos e a funcionar; 5 fichas, 4 utilizadores e 1 documento | — |
+| `copia-seguranca.sh manual` | `BACKUP` de 674 páginas, `RESTORE VERIFYONLY` válido, `SHA256SUMS` OK | — |
+| **Recuperação numa instância nova (CA6, RNF-034):** perda total (`docker compose down -v`, imagens da API e do Caddy apagadas, pasta dos documentos vazia) e `repor-copia.sh ultima --confirmar` | Imagens da API e do Caddy construídas na reposição; `/saude` Saudavel; as **5 fichas** (Alberto Fictício Costa, Ana Fictícia, Joaquim Lopes Ensaio, Maria Fictícia Santos e Rosa Alves Ensaio), 4 utilizadores e o documento repostos; início de sessão da `ana@exemplo.pt`, as 4 fichas dela na OP-11 e o documento descarregado (OP-17, `200`) | 24 s (das 23:26:37 às 23:27:01, com a cache de construção do Docker) |
+| Segunda publicação com uma versão diferente da API | Cópia `antes-de-publicar`; a v1 fica como `dosecerta-demo-api:anterior` e a v2 como `latest` | — |
+| **`repor-versao-anterior.sh --confirmar --com-copia <antes-de-publicar>` (D1)** | Cópia `antes-de-repor`; etiquetas trocadas antes da reposição; amostras de 0,5 s dos contentores da API: o contentor da v2 que estava em funcionamento parou às 23:29:02 (passo 4/7) e o único contentor arrancado depois foi o da **v1**, às 23:29:09, sobre a base de dados reposta (a v2 não voltou a arrancar); a v2 fica como `revertida`; `/saude` Saudavel; 5 fichas, início de sessão e documento verificados | 19 s |
+
 ### 5.2 Exercício de recuperação no ambiente de demonstração (RNF-034)
 
 A registar depois do merge (o `backend-cd` instala os scripts e o cron na VM):
@@ -144,4 +156,4 @@ A registar depois do merge (o `backend-cd` instala os scripts e o cron na VM):
 
 - As cópias ficam no disco da própria VM: protegem contra erros de publicação, de dados e da aplicação, mas não contra a perda da VM. Para o exercício da RNF-034 numa instância nova, a cópia tem de ser descarregada antes (`scp dosecerta@<domínio>:/srv/dosecerta/copias/<cópia> ...`). Uma cópia automática para fora da VM (por exemplo Azure Blob Storage) fica proposta para uma Issue própria, porque exige um recurso e um segredo novos.
 - O cron depende do serviço `cron` da VM e do utilizador da publicação ter acesso ao Docker (já necessário para publicar). Sem `crontab`, o `publicar.sh` avisa e continua.
-- A reposição da versão anterior só abrange a API. O site web, quando passar a ser publicado no mesmo `docker compose`, passa a ser etiquetado da mesma forma acrescentando o serviço ao `publicar.sh` e ao `repor-versao-anterior.sh`.
+- A reposição da versão anterior só abrange a API. Desde o #162 (I040), o site web é construído na imagem do Caddy, no mesmo `docker compose`, mas essa imagem não é etiquetada como `anterior`: depois de `repor-versao-anterior.sh`, o site continua na versão mais recente. Como o site só fala com a API pela `/api/v1` documentada, isto só é um problema se a publicação desfeita tiver alterado o contrato da API; nesse caso, reverter o Pull Request na `main`. Etiquetar também a imagem do Caddy fica proposto para uma Issue própria.

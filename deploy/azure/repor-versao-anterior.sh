@@ -33,22 +33,28 @@ if [ -n "$ATUAL" ] && [ "${ANTERIOR#sha256:}" = "${ATUAL#sha256:}" ]; then
   exit 0
 fi
 
-if [ -n "$COPIA" ]; then
-  echo "1/3 Base de dados e documentos da cópia $COPIA"
-  bash ./repor-copia.sh "$COPIA" --confirmar
-else
+# As etiquetas mudam antes de qualquer arranque: com --com-copia, o repor-copia.sh arranca a API no fim (passo 7/7) e
+# tem de arrancar já a versão anterior, para a versão que se quer desfazer nunca aplicar as suas migrações
+# (BaseDados__AplicarMigracoesNoArranque) à base de dados reposta.
+if [ -z "$COPIA" ]; then
   echo "1/3 Cópia do estado atual (antes-de-repor)"
   bash ./copia-seguranca.sh antes-de-repor
 fi
 
-echo "2/3 Etiquetas: a versão em funcionamento fica como $IMAGEM:revertida"
+echo "2/3 Etiquetas: a versão em funcionamento fica como $IMAGEM:revertida e a anterior como $IMAGEM:latest"
 if [ -n "$ATUAL" ]; then
   docker tag "$ATUAL" "$IMAGEM:revertida"
+  trap 'echo "A reposição falhou: para voltar à versão que estava em funcionamento, docker tag $IMAGEM:revertida $IMAGEM:latest e docker compose up -d --no-build api caddy" >&2' ERR
 fi
 docker tag "$IMAGEM:anterior" "$IMAGEM:latest"
 
-echo "3/3 Arranque da versão anterior (sem construir)"
-docker compose up -d --no-build api caddy
+if [ -n "$COPIA" ]; then
+  echo "3/3 Base de dados e documentos da cópia $COPIA e arranque da versão anterior (repor-copia.sh)"
+  bash ./repor-copia.sh "$COPIA" --confirmar
+else
+  echo "3/3 Arranque da versão anterior (sem construir)"
+  docker compose up -d --no-build api caddy
+fi
 docker compose ps
 set -a
 # shellcheck disable=SC1091
