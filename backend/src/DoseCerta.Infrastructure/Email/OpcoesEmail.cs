@@ -50,6 +50,12 @@ public sealed class OpcoesEmail
     public string NomeRemetente { get; set; } = "DoseCerta";
 
     /// <summary>
+    /// Gets or sets o tempo máximo, em segundos, de cada envio (ligação, STARTTLS, autenticação e envio da mensagem).
+    /// Esgotado o tempo, o envio conta como uma tentativa falhada, como um servidor indisponível.
+    /// </summary>
+    public int TempoLimiteSegundos { get; set; } = 30;
+
+    /// <summary>
     /// Gets a value indicating whether a configuração mínima está preenchida.
     /// </summary>
     public bool Configurado =>

@@ -94,6 +94,7 @@ e `Email__Servidor`. Os user-secrets só são lidos no ambiente `Development` (o
 | `Jwt:Emissor`, `Jwt:Publico` | não | Por omissão `DoseCerta`. |
 | `Email:Servidor`, `Email:Remetente` | para enviar e-mail | Sem estes valores o envio não é tentado e fica registado um aviso no log. |
 | `Email:Porta`, `Email:UsarTls`, `Email:Utilizador`, `Email:PalavraPasse`, `Email:NomeRemetente` | não | Por omissão 587, TLS ativo e nome `DoseCerta`. |
+| `Email:TempoLimiteSegundos` | não | Tempo máximo de cada envio (ligação, STARTTLS, autenticação e mensagem), por omissão 30 s. Esgotado, o envio conta como tentativa falhada e é reenviado como num servidor indisponível; o processo periódico continua. |
 | `Documentos:PastaRaiz` | não | Pasta onde ficam os ficheiros dos documentos (RNF-006), fora do conteúdo servido pela API (RNF-007). Vazia: `%LOCALAPPDATA%\DoseCerta\documentos` no Windows ou `~/.local/share/DoseCerta/documentos` em Linux. As cópias de segurança têm de incluir esta pasta (RNF-045). |
 
 Com `BaseDados:AplicarMigracoesNoArranque` a `true`, a API aplica as migrações do EF Core ao arrancar e cria a base de dados

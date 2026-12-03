@@ -26,6 +26,7 @@ public class FiltroDeErrosTestes
     /// <param name="estado">Código HTTP esperado.</param>
     [Theory]
     [InlineData(CodigosErro.ValidacaoInvalida, 400)]
+    [InlineData(CodigosErro.DemasiadasTentativas, 429)]
     [InlineData(CodigosErro.AcessoProibido, 403)]
     [InlineData(CodigosErro.FichaNaoEncontrada, 404)]
     [InlineData(CodigosErro.DocumentoNaoEncontrado, 404)]

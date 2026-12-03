@@ -85,6 +85,7 @@ Todos os erros usam o mesmo corpo. O campo `campos` só existe nos erros de vali
 | 409 | Conflito | A operação viola uma regra de negócio, incluindo a confirmação repetida (RF-105). Quando outra pessoa altera o mesmo registo entre a leitura e a gravação, a resposta é `CONFLITO_DE_VERSAO` (RNF-044), sem detalhes internos, e o utilizador deve atualizar o ecrã e repetir |
 | 413, 415 | Ficheiro inválido | Mais de 10 MB; formato diferente de PDF, JPG ou PNG (RNF-008) |
 | 415 | Tipo de conteúdo não suportado | O `Content-Type` do pedido não é aceite pelo caminho (por exemplo `application/xml`): `TIPO_DE_CONTEUDO_NAO_SUPORTADO`. Distingue-se de `FORMATO_NAO_SUPORTADO`, que é só para documentos |
+| 429 | Demasiados pedidos | Limite de tentativas falhadas de início de sessão excedido (OP-02); inclui o cabeçalho `Retry-After` |
 | 500 | Erro interno | Falha inesperada do servidor, não prevista pelas regras de negócio; o corpo é `{"codigo": "ERRO_INTERNO", "mensagem": "Ocorreu um erro inesperado. Tente novamente mais tarde."}`, sem detalhes internos, e a falha fica registada no servidor. Pode ocorrer em qualquer operação e não se repete nas tabelas de erros de cada endpoint |
 | 503 | Serviço indisponível | O ficheiro não pôde ser guardado ou lido (RF-023, RF-053, RF-124) |
 
@@ -219,7 +220,7 @@ Alguns requisitos são cumpridos pelo servidor sem que exista um pedido da API. 
 | Requisitos | RF-012, RF-017, RNF-009, RNF-054 |
 | Casos de uso | UC-02 |
 
-**Regras:** O token JWT é assinado pelo servidor (RNF-054) e tem validade de 8 horas (RNF-009); `expiraEm` indica o instante de expiração. A resposta a credenciais inválidas é igual para um e-mail inexistente e para uma palavra-passe errada, para não revelar qual dos dois está errado (RF-012). Esta operação é pública, tal como OP-01 (RF-017).
+**Regras:** O token JWT é assinado pelo servidor (RNF-054) e tem validade de 8 horas (RNF-009); `expiraEm` indica o instante de expiração. A resposta a credenciais inválidas é igual para um e-mail inexistente e para uma palavra-passe errada, para não revelar qual dos dois está errado (RF-012). Esta operação é pública, tal como OP-01 (RF-017). Para dificultar a descoberta de palavras-passe por tentativa e erro, o número de tentativas falhadas (credenciais inválidas) está limitado por janela de tempo, separadamente para cada par formado pelo endereço IP de origem e pelo e-mail normalizado (sem espaços e sem distinguir maiúsculas): por omissão, 5 tentativas falhadas em 60 segundos (`LimiteInicioSessao:MaximoTentativas` e `LimiteInicioSessao:JanelaSegundos`). Cada pedido reserva uma tentativa antes de as credenciais serem verificadas, de forma atómica, por isso pedidos em paralelo não ultrapassam o limite; os inícios de sessão com sucesso devolvem a tentativa e não contam, e as tentativas sobre uma conta não afetam outras contas, mesmo a partir do mesmo IP. Esgotado o limite de um par, os pedidos seguintes desse par são recusados com `429` `DEMASIADAS_TENTATIVAS` e o cabeçalho `Retry-After` (segundos de espera); passada a janela, o início de sessão volta a funcionar. O limite só se aplica a esta operação e a mensagem não indica se o e-mail tem conta (RF-012).
 
 **Exemplo de pedido:**
 
@@ -246,6 +247,7 @@ Alguns requisitos são cumpridos pelo servidor sem que exista um pedido da API. 
 |---|---|---|
 | 400 | `VALIDACAO_INVALIDA` | Campo em falta ou inválido; a resposta indica o campo e o valor ou formato esperado (RNF-028). |
 | 401 | `CREDENCIAIS_INVALIDAS` | E-mail inexistente ou palavra-passe errada; a mensagem é igual nos dois casos e não indica qual está errado (RF-012). |
+| 429 | `DEMASIADAS_TENTATIVAS` | Limite de tentativas falhadas de início de sessão excedido para o IP e o e-mail; o cabeçalho `Retry-After` indica os segundos de espera e a mensagem não revela se o e-mail tem conta. |
 
 #### OP-03 Terminar sessão
 
