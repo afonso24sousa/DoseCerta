@@ -527,7 +527,7 @@ A criação é atómica: se um documento não puder ser guardado, a ficha não �
 | 401 | `NAO_AUTENTICADO` | Pedido sem token, com token expirado (RNF-009), alterado ou terminado (RF-016, RF-017). |
 | 409 | `PESSOA_JA_ASSOCIADA` | Numa ficha de terceiro com `cuidadorPrincipal.eu=false`, o e-mail indicado é o do próprio criador, que já fica associado à ficha; a ficha não é criada (como em OP-19). |
 | 409 | `FICHA_PROPRIA_JA_EXISTE` | O Utilizador já tem uma ficha própria; a criação é recusada (RF-031). |
-| 413 | `FICHEIRO_DEMASIADO_GRANDE` | Ficheiro com mais de 10 MB (RNF-008). |
+| 413 | `FICHEIRO_DEMASIADO_GRANDE` | Ficheiro com mais de 10 MB (RNF-008); também quando o pedido tem mais de 30 000 000 bytes (L-03). |
 | 415 | `FORMATO_NAO_SUPORTADO` | Formato diferente de PDF, JPG ou PNG (RNF-008). |
 | 503 | `DOCUMENTO_NAO_GUARDADO` | O ficheiro não pôde ser guardado; a ficha não é criada e nada foi gravado (RF-023). |
 
@@ -645,7 +645,7 @@ A criação é atómica: se um documento não puder ser guardado, a ficha não �
 | 403 | `ACESSO_PROIBIDO` | O papel do Utilizador na ficha não permite a operação, por exemplo um Familiar (RNF-004). |
 | 404 | `FICHA_NAO_ENCONTRADA` | A ficha não existe ou o Utilizador não está associado a ela (RNF-005). |
 | 409 | `FICHA_ARQUIVADA` | A ficha está arquivada; a operação só é possível depois de a reativar (RF-121). |
-| 413 | `FICHEIRO_DEMASIADO_GRANDE` | Documento com mais de 10 MB (RNF-008). |
+| 413 | `FICHEIRO_DEMASIADO_GRANDE` | Documento com mais de 10 MB (RNF-008); também quando o pedido tem mais de 30 000 000 bytes (L-03). |
 | 415 | `FORMATO_NAO_SUPORTADO` | Formato diferente de PDF, JPG ou PNG (RNF-008). |
 | 503 | `DOCUMENTO_NAO_GUARDADO` | O documento não pôde ser guardado; nenhuma alteração é guardada (RF-023). |
 
@@ -765,7 +765,7 @@ A criação é atómica: se um documento não puder ser guardado, a ficha não �
 | 403 | `ACESSO_PROIBIDO` | O papel do Utilizador na ficha não permite a operação, por exemplo um Familiar (RNF-004). |
 | 404 | `FICHA_NAO_ENCONTRADA` | A ficha não existe ou o Utilizador não está associado a ela (RNF-005). |
 | 409 | `FICHA_ARQUIVADA` | A ficha está arquivada; a operação só é possível depois de a reativar (RF-121). |
-| 413 | `FICHEIRO_DEMASIADO_GRANDE` | Ficheiro com mais de 10 MB (RNF-008). |
+| 413 | `FICHEIRO_DEMASIADO_GRANDE` | Ficheiro com mais de 10 MB (RNF-008); também quando o pedido tem mais de 30 000 000 bytes (L-03). |
 | 415 | `FORMATO_NAO_SUPORTADO` | Formato diferente de PDF, JPG ou PNG (RNF-008). |
 | 503 | `DOCUMENTO_NAO_GUARDADO` | O ficheiro não pôde ser guardado; nenhuma referência é criada e a ficha fica como estava (RF-023). |
 
@@ -1240,7 +1240,7 @@ Ao registar, o servidor gera as tomas previstas, todas no estado `Pendente` (RF-
 | 403 | `ACESSO_PROIBIDO` | O papel do Utilizador na ficha não permite a operação, por exemplo um Familiar (RNF-004). |
 | 404 | `FICHA_NAO_ENCONTRADA` | A ficha não existe ou o Utilizador não está associado a ela (RNF-005). |
 | 409 | `FICHA_ARQUIVADA` | A ficha está arquivada; a operação só é possível depois de a reativar (RF-050, RF-121). |
-| 413 | `FICHEIRO_DEMASIADO_GRANDE` | Receita com mais de 10 MB (RNF-008). |
+| 413 | `FICHEIRO_DEMASIADO_GRANDE` | Receita com mais de 10 MB (RNF-008); também quando o pedido tem mais de 30 000 000 bytes (L-03). |
 | 415 | `FORMATO_NAO_SUPORTADO` | Formato diferente de PDF, JPG ou PNG (RNF-008). |
 | 503 | `DOCUMENTO_NAO_GUARDADO` | A receita não pôde ser guardada; o tratamento não é registado e nada é gravado (RF-053). |
 
@@ -1383,7 +1383,7 @@ Ao registar, o servidor gera as tomas previstas, todas no estado `Pendente` (RF-
 | 404 | `RECURSO_NAO_ENCONTRADO` | O recurso não existe ou pertence a uma ficha a que o Utilizador não está associado (RNF-005). |
 | 409 | `FICHA_ARQUIVADA` | A ficha está arquivada; a operação só é possível depois de a reativar (RF-121). |
 | 409 | `TRATAMENTO_TERMINADO` | Um tratamento terminado não pode ser alterado (RF-055). |
-| 413 | `FICHEIRO_DEMASIADO_GRANDE` | Receita com mais de 10 MB (RNF-008). |
+| 413 | `FICHEIRO_DEMASIADO_GRANDE` | Receita com mais de 10 MB (RNF-008); também quando o pedido tem mais de 30 000 000 bytes (L-03). |
 | 415 | `FORMATO_NAO_SUPORTADO` | Formato diferente de PDF, JPG ou PNG (RNF-008). |
 | 503 | `DOCUMENTO_NAO_GUARDADO` | A receita não pôde ser guardada; nada é alterado (RF-053). |
 
