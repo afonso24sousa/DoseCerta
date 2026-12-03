@@ -31,11 +31,18 @@ docker compose exec -T -e DOSECERTA_APP_PASSWORD sqlserver sh -c \
   'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" exec /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -I -i /dosecerta/init-db.sql'
 
 echo "3/6 Cópia de segurança e versão anterior (I086)"
-EM_FUNCIONAMENTO="$(docker compose images -q api 2>/dev/null | head -n 1)"
-if [ -n "$EM_FUNCIONAMENTO" ]; then
+# shellcheck source=imagem-api.sh
+. ./imagem-api.sh
+if [ -n "$(docker compose ps -a -q api 2>/dev/null)" ]; then
   bash ./copia-seguranca.sh antes-de-publicar
   # A imagem que está a funcionar fica guardada para repor-versao-anterior.sh; image prune não a apaga.
-  docker tag "$EM_FUNCIONAMENTO" dosecerta-demo-api:anterior
+  # Se não for possível guardá-la, a publicação continua sem versão anterior (com aviso), em vez de parar.
+  EM_FUNCIONAMENTO="$(imagem_api_em_funcionamento)"
+  if [ -n "$EM_FUNCIONAMENTO" ] && docker tag "$EM_FUNCIONAMENTO" dosecerta-demo-api:anterior; then
+    echo "Versão anterior guardada: dosecerta-demo-api:anterior = $EM_FUNCIONAMENTO"
+  else
+    echo "::warning::Não foi possível guardar a versão em funcionamento como dosecerta-demo-api:anterior; a publicação continua sem versão anterior nova." >&2
+  fi
 else
   echo "Primeira publicação nesta instância: sem cópia nem versão anterior."
 fi

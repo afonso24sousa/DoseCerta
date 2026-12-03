@@ -16,6 +16,8 @@
 # Retenção (RNF-045): as 7 cópias diárias mais recentes e as 3 mais recentes de cada outro tipo.
 set -euo pipefail
 cd "$(dirname "$0")"
+# shellcheck source=imagem-api.sh
+. ./imagem-api.sh
 
 TIPO="${1:-manual}"
 case "$TIPO" in
@@ -69,7 +71,7 @@ echo "3/4 Versão e somas de controlo"
 {
   echo "copia=$NOME"
   echo "momento_utc=$CARIMBO"
-  echo "imagem_api=$(docker compose images -q api 2>/dev/null | head -n 1)"
+  echo "imagem_api=$(imagem_api_em_funcionamento)"
 } > "$PARCIAL/versao.txt"
 (cd "$PARCIAL" && sha256sum dosecerta.bak.gz documentos.tar.gz versao.txt > SHA256SUMS)
 mv "$PARCIAL" "$FINAL"
