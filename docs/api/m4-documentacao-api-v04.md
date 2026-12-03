@@ -80,12 +80,15 @@ Todos os erros usam o mesmo corpo. O campo `campos` só existe nos erros de vali
 | 400 | Pedido inválido | Dados em falta ou inválidos (RNF-028) |
 | 401 | Não autenticado | Token em falta, expirado, alterado, terminado ou emitido antes da última alteração da palavra-passe; credenciais inválidas no início de sessão (RF-012, RF-016, RF-017) |
 | 403 | Acesso proibido | Papel insuficiente na ficha (RNF-004); palavra-passe atual incorreta em OP-06 |
-| 404 | Não encontrado | Recurso inexistente ou sem associação à ficha (RNF-005) |
-| 405 | Método não permitido | Tentativa de alterar ou eliminar ocorrências e notas, ou de confirmar compromissos (RF-087, RF-090, RF-091); ver secção 4 |
-| 409 | Conflito | A operação viola uma regra de negócio, incluindo a confirmação repetida (RF-105) |
+| 404 | Não encontrado | Recurso inexistente ou sem associação à ficha (RNF-005); caminho que não existe ou identificador que não tem o formato esperado (`RECURSO_NAO_ENCONTRADO`) |
+| 405 | Método não permitido | Tentativa de alterar ou eliminar ocorrências e notas, ou de confirmar compromissos (RF-087, RF-090, RF-091); ver secção 4. Em qualquer outro caminho, um método HTTP que ele não suporta dá `METODO_NAO_PERMITIDO` |
+| 409 | Conflito | A operação viola uma regra de negócio, incluindo a confirmação repetida (RF-105). Quando outra pessoa altera o mesmo registo entre a leitura e a gravação, a resposta é `CONFLITO_DE_VERSAO` (RNF-044), sem detalhes internos, e o utilizador deve atualizar o ecrã e repetir |
 | 413, 415 | Ficheiro inválido | Mais de 10 MB; formato diferente de PDF, JPG ou PNG (RNF-008) |
+| 415 | Tipo de conteúdo não suportado | O `Content-Type` do pedido não é aceite pelo caminho (por exemplo `application/xml`): `TIPO_DE_CONTEUDO_NAO_SUPORTADO`. Distingue-se de `FORMATO_NAO_SUPORTADO`, que é só para documentos |
 | 500 | Erro interno | Falha inesperada do servidor, não prevista pelas regras de negócio; o corpo é `{"codigo": "ERRO_INTERNO", "mensagem": "Ocorreu um erro inesperado. Tente novamente mais tarde."}`, sem detalhes internos, e a falha fica registada no servidor. Pode ocorrer em qualquer operação e não se repete nas tabelas de erros de cada endpoint |
 | 503 | Serviço indisponível | O ficheiro não pôde ser guardado ou lido (RF-023, RF-053, RF-124) |
+
+**Erros do pipeline.** Os pedidos recusados antes de chegarem a uma operação (caminho inexistente, identificador que não é GUID, método não suportado e `Content-Type` não aceite) usam o mesmo corpo comum, com os códigos `RECURSO_NAO_ENCONTRADO` (`404`), `METODO_NAO_PERMITIDO` (`405`) e `TIPO_DE_CONTEUDO_NAO_SUPORTADO` (`415`), e nunca devolvem o corpo `application/problem+json` por omissão do ASP.NET Core.
 
 **Datas nos parâmetros de consulta.** Os parâmetros de data (`de`, `ate` e `data`, em OP-32, OP-42, OP-45, OP-48, OP-49, OP-50 e OP-51) só aceitam `AAAA-MM-DD` de um dia que existe. Um valor noutro formato ou inexistente é recusado com `400` `VALIDACAO_INVALIDA`, com o nome do parâmetro em `campos` e a regra «Tem de ser uma data válida no formato AAAA-MM-DD.», antes da verificação da autorização e sem ser interpretado como outra data. Um valor vazio (`de=` ou `?de`) é recusado da mesma forma em OP-32, OP-42, OP-45, OP-48, OP-49 e OP-51; em OP-50, `data=` vazio conta como parâmetro omitido e devolve a lista do dia de hoje.
 
@@ -524,7 +527,7 @@ A criação é atómica: se um documento não puder ser guardado, a ficha não �
 | 401 | `NAO_AUTENTICADO` | Pedido sem token, com token expirado (RNF-009), alterado ou terminado (RF-016, RF-017). |
 | 409 | `PESSOA_JA_ASSOCIADA` | Numa ficha de terceiro com `cuidadorPrincipal.eu=false`, o e-mail indicado é o do próprio criador, que já fica associado à ficha; a ficha não é criada (como em OP-19). |
 | 409 | `FICHA_PROPRIA_JA_EXISTE` | O Utilizador já tem uma ficha própria; a criação é recusada (RF-031). |
-| 413 | `FICHEIRO_DEMASIADO_GRANDE` | Ficheiro com mais de 10 MB (RNF-008). |
+| 413 | `FICHEIRO_DEMASIADO_GRANDE` | Ficheiro com mais de 10 MB (RNF-008); também quando o pedido tem mais de 30 000 000 bytes (L-03). |
 | 415 | `FORMATO_NAO_SUPORTADO` | Formato diferente de PDF, JPG ou PNG (RNF-008). |
 | 503 | `DOCUMENTO_NAO_GUARDADO` | O ficheiro não pôde ser guardado; a ficha não é criada e nada foi gravado (RF-023). |
 
@@ -642,7 +645,7 @@ A criação é atómica: se um documento não puder ser guardado, a ficha não �
 | 403 | `ACESSO_PROIBIDO` | O papel do Utilizador na ficha não permite a operação, por exemplo um Familiar (RNF-004). |
 | 404 | `FICHA_NAO_ENCONTRADA` | A ficha não existe ou o Utilizador não está associado a ela (RNF-005). |
 | 409 | `FICHA_ARQUIVADA` | A ficha está arquivada; a operação só é possível depois de a reativar (RF-121). |
-| 413 | `FICHEIRO_DEMASIADO_GRANDE` | Documento com mais de 10 MB (RNF-008). |
+| 413 | `FICHEIRO_DEMASIADO_GRANDE` | Documento com mais de 10 MB (RNF-008); também quando o pedido tem mais de 30 000 000 bytes (L-03). |
 | 415 | `FORMATO_NAO_SUPORTADO` | Formato diferente de PDF, JPG ou PNG (RNF-008). |
 | 503 | `DOCUMENTO_NAO_GUARDADO` | O documento não pôde ser guardado; nenhuma alteração é guardada (RF-023). |
 
@@ -762,7 +765,7 @@ A criação é atómica: se um documento não puder ser guardado, a ficha não �
 | 403 | `ACESSO_PROIBIDO` | O papel do Utilizador na ficha não permite a operação, por exemplo um Familiar (RNF-004). |
 | 404 | `FICHA_NAO_ENCONTRADA` | A ficha não existe ou o Utilizador não está associado a ela (RNF-005). |
 | 409 | `FICHA_ARQUIVADA` | A ficha está arquivada; a operação só é possível depois de a reativar (RF-121). |
-| 413 | `FICHEIRO_DEMASIADO_GRANDE` | Ficheiro com mais de 10 MB (RNF-008). |
+| 413 | `FICHEIRO_DEMASIADO_GRANDE` | Ficheiro com mais de 10 MB (RNF-008); também quando o pedido tem mais de 30 000 000 bytes (L-03). |
 | 415 | `FORMATO_NAO_SUPORTADO` | Formato diferente de PDF, JPG ou PNG (RNF-008). |
 | 503 | `DOCUMENTO_NAO_GUARDADO` | O ficheiro não pôde ser guardado; nenhuma referência é criada e a ficha fica como estava (RF-023). |
 
@@ -1237,7 +1240,7 @@ Ao registar, o servidor gera as tomas previstas, todas no estado `Pendente` (RF-
 | 403 | `ACESSO_PROIBIDO` | O papel do Utilizador na ficha não permite a operação, por exemplo um Familiar (RNF-004). |
 | 404 | `FICHA_NAO_ENCONTRADA` | A ficha não existe ou o Utilizador não está associado a ela (RNF-005). |
 | 409 | `FICHA_ARQUIVADA` | A ficha está arquivada; a operação só é possível depois de a reativar (RF-050, RF-121). |
-| 413 | `FICHEIRO_DEMASIADO_GRANDE` | Receita com mais de 10 MB (RNF-008). |
+| 413 | `FICHEIRO_DEMASIADO_GRANDE` | Receita com mais de 10 MB (RNF-008); também quando o pedido tem mais de 30 000 000 bytes (L-03). |
 | 415 | `FORMATO_NAO_SUPORTADO` | Formato diferente de PDF, JPG ou PNG (RNF-008). |
 | 503 | `DOCUMENTO_NAO_GUARDADO` | A receita não pôde ser guardada; o tratamento não é registado e nada é gravado (RF-053). |
 
@@ -1380,7 +1383,7 @@ Ao registar, o servidor gera as tomas previstas, todas no estado `Pendente` (RF-
 | 404 | `RECURSO_NAO_ENCONTRADO` | O recurso não existe ou pertence a uma ficha a que o Utilizador não está associado (RNF-005). |
 | 409 | `FICHA_ARQUIVADA` | A ficha está arquivada; a operação só é possível depois de a reativar (RF-121). |
 | 409 | `TRATAMENTO_TERMINADO` | Um tratamento terminado não pode ser alterado (RF-055). |
-| 413 | `FICHEIRO_DEMASIADO_GRANDE` | Receita com mais de 10 MB (RNF-008). |
+| 413 | `FICHEIRO_DEMASIADO_GRANDE` | Receita com mais de 10 MB (RNF-008); também quando o pedido tem mais de 30 000 000 bytes (L-03). |
 | 415 | `FORMATO_NAO_SUPORTADO` | Formato diferente de PDF, JPG ou PNG (RNF-008). |
 | 503 | `DOCUMENTO_NAO_GUARDADO` | A receita não pôde ser guardada; nada é alterado (RF-053). |
 

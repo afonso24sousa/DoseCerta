@@ -40,6 +40,9 @@ public static class ArranqueApi
         ArgumentNullException.ThrowIfNull(builder);
         var servicos = builder.Services;
 
+        // Limite explícito do corpo dos pedidos; acima dele a resposta é 413 FICHEIRO_DEMASIADO_GRANDE (L-03).
+        builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = LimiteTamanhoPedido.TamanhoMaximoBytes);
+
         servicos.AddAplicacao();
         servicos.AddInfraestrutura(builder.Configuration);
 
@@ -62,7 +65,13 @@ public static class ArranqueApi
                 o.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
                 o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
             });
-        servicos.Configure<ApiBehaviorOptions>(o => o.InvalidModelStateResponseFactory = RespostaValidacaoModelo.Criar);
+        servicos.Configure<ApiBehaviorOptions>(o =>
+        {
+            o.InvalidModelStateResponseFactory = RespostaValidacaoModelo.Criar;
+
+            // Sem isto o MVC devolve o seu próprio problem+json nos erros de cliente (por exemplo, 415).
+            o.SuppressMapClientErrors = true;
+        });
         servicos.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
         servicos.AddHealthChecks().AddCheck<VerificacaoBaseDados>("baseDados");
@@ -98,7 +107,13 @@ public static class ArranqueApi
         ArgumentNullException.ThrowIfNull(app);
 
         app.UseExceptionHandler();
+
+        // 404, 405 e 415 sem corpo passam a usar o corpo comum de erro (RNF-028).
+        app.UseStatusCodePages(RespostaEstadoHttp.EscreverAsync);
         app.UseHttpLogging();
+
+        // Pedidos com Content-Length acima do limite: 413 FICHEIRO_DEMASIADO_GRANDE antes de ler o corpo (L-03).
+        app.Use(LimiteTamanhoPedido.VerificarAsync);
 
         if (app.Environment.IsDevelopment())
         {
