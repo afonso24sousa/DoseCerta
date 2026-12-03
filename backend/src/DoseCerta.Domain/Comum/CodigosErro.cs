@@ -181,4 +181,19 @@ public static class CodigosErro
     /// As ocorrências e as notas não podem ser alteradas nem eliminadas (405, RF-090, RF-091, RNF-049).
     /// </summary>
     public const string RegistoImutavel = "REGISTO_IMUTAVEL";
+
+    /// <summary>
+    /// O registo foi alterado por outra pessoa entre a leitura e a gravação (409, RNF-044).
+    /// </summary>
+    public const string ConflitoDeVersao = "CONFLITO_DE_VERSAO";
+
+    /// <summary>
+    /// O método HTTP não é suportado pelo caminho pedido (405).
+    /// </summary>
+    public const string MetodoNaoPermitido = "METODO_NAO_PERMITIDO";
+
+    /// <summary>
+    /// O <c>Content-Type</c> do pedido não é aceite pelo caminho pedido (415).
+    /// </summary>
+    public const string TipoDeConteudoNaoSuportado = "TIPO_DE_CONTEUDO_NAO_SUPORTADO";
 }
