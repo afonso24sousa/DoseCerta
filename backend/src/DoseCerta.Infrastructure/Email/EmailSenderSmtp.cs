@@ -54,6 +54,7 @@ public sealed partial class EmailSenderSmtp : IEmailSender
             {
                 EnableSsl = this.opcoes.UsarTls,
                 DeliveryMethod = SmtpDeliveryMethod.Network,
+                Timeout = (int)TimeSpan.FromSeconds(this.opcoes.TempoLimiteSegundos).TotalMilliseconds,
             };
 
             if (!string.IsNullOrEmpty(this.opcoes.Utilizador))
@@ -61,11 +62,19 @@ public sealed partial class EmailSenderSmtp : IEmailSender
                 cliente.Credentials = new NetworkCredential(this.opcoes.Utilizador, this.opcoes.PalavraPasse);
             }
 
-            await cliente.SendMailAsync(mensagem, cancelamento).ConfigureAwait(false);
+            // O Timeout do SmtpClient não se aplica ao envio assíncrono: o limite vem do cancelamento.
+            using var limite = CancellationTokenSource.CreateLinkedTokenSource(cancelamento);
+            limite.CancelAfter(TimeSpan.FromSeconds(this.opcoes.TempoLimiteSegundos));
+            await cliente.SendMailAsync(mensagem, limite.Token).ConfigureAwait(false);
             this.RegistarEnvio(assunto);
             return true;
         }
         catch (Exception erro) when (erro is SmtpException or InvalidOperationException or FormatException or IOException)
+        {
+            this.RegistarFalha(assunto, erro);
+            return false;
+        }
+        catch (OperationCanceledException erro) when (!cancelamento.IsCancellationRequested)
         {
             this.RegistarFalha(assunto, erro);
             return false;
