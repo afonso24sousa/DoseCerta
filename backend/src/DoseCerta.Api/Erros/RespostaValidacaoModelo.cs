@@ -20,6 +20,12 @@ public static class RespostaValidacaoModelo
     public static IActionResult Criar(ActionContext contexto)
     {
         ArgumentNullException.ThrowIfNull(contexto);
+        if (contexto.ModelState.Values.SelectMany(v => v.Errors).Any(e => LimiteTamanhoPedido.EPedidoDemasiadoGrande(e.Exception)))
+        {
+            // O corpo excedeu o limite do servidor ao ser lido (L-03): 413, como um documento acima de 10 MB.
+            return new ObjectResult(LimiteTamanhoPedido.Problema()) { StatusCode = StatusCodes.Status413PayloadTooLarge };
+        }
+
         var campos = Campos(contexto.ModelState);
         var corpo = new ProblemaApi(CodigosErro.ValidacaoInvalida, "Os dados submetidos são inválidos.", campos);
         return new BadRequestObjectResult(corpo);
