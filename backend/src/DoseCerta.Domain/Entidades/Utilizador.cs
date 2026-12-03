@@ -25,6 +25,7 @@ public class Utilizador
         this.Email = email;
         this.PalavraPasseHash = palavraPasseHash;
         this.CriadoEmUtc = criadoEmUtc;
+        this.CarimboSeguranca = Guid.NewGuid();
     }
 
     private Utilizador()
@@ -57,6 +58,12 @@ public class Utilizador
     public DateTime CriadoEmUtc { get; private set; }
 
     /// <summary>
+    /// Gets o carimbo de segurança, copiado para o token (<c>sec</c>) e renovado ao alterar a palavra-passe, o que
+    /// invalida os tokens anteriores (RF-015, RF-016).
+    /// </summary>
+    public Guid CarimboSeguranca { get; private set; }
+
+    /// <summary>
     /// Altera o nome e o e-mail da conta (RF-014). A unicidade do e-mail é verificada pelo serviço de aplicação.
     /// </summary>
     /// <param name="nome">Novo nome.</param>
@@ -74,5 +81,6 @@ public class Utilizador
     public void AlterarPalavraPasse(string novoHash)
     {
         this.PalavraPasseHash = novoHash;
+        this.CarimboSeguranca = Guid.NewGuid();
     }
 }
