@@ -14,14 +14,14 @@
 
 | Versão | Alterações |
 |---|---|
-| v01 | Teste de carga com 50 utilizadores no ambiente de demonstração (10 minutos e 1 hora) e testes de resiliência do envio de e-mails (SMTP desligado e SMTP sem resposta) e do reinício do backend; versão entregue com as correções do pedido de alterações da revisão (D1 a D7) |
+| v01 | Teste de carga com 50 utilizadores no ambiente de demonstração (10 minutos e 1 hora) e testes de resiliência do envio de e-mails (SMTP desligado e SMTP sem resposta) e do reinício do backend; versão entregue com as correções dos dois pedidos de alterações da revisão (D1 a D8) |
 
 ## 1. Resumo
 
 | Teste | Requisito | Alvo | Resultado | Conclusão |
 |---|---|---|---|---|
-| Carga, 50 utilizadores × 1 hora (execução C2) | RNF-015, RNF-010 | Lista diária (OP-50): p95 ≤ 2 s | p95 = 183 ms (8900 pedidos) | Cumprido nas condições do teste (desvios em 2.3) |
-| Carga, 50 utilizadores × 1 hora (C2) | RNF-015, RNF-011 | Confirmação (OP-33): p95 ≤ 1 s | p95 = 78 ms (8900 confirmações de tomas diferentes) | Cumprido nas condições do teste (desvios em 2.3) |
+| Carga, 50 utilizadores × 1 hora (execução C2) | RNF-015, RNF-010 | Lista diária (OP-50): p95 ≤ 2 s | p95 = 183 ms (8900 pedidos) | Cumprido nas condições do teste (desvios em 2.4) |
+| Carga, 50 utilizadores × 1 hora (C2) | RNF-015, RNF-011 | Confirmação (OP-33): p95 ≤ 1 s | p95 = 78 ms (8900 confirmações de tomas diferentes) | Cumprido nas condições do teste (desvios em 2.4) |
 | Carga, 50 utilizadores × 1 hora (C2) | RNF-015 | 0% de respostas 5xx | 0% (18 650 pedidos) | Cumprido |
 | SMTP desligado (R1) | RF-141 | A notificação existe na aplicação | No histórico 5 s depois, com o e-mail «Pendente» | Cumprido |
 | SMTP desligado (R1) | RF-118, RF-119 | 3 reenvios de 5 em 5 min; depois «não entregue» | Tentativas às 22:23:03, 22:28:03, 22:33:03 e 22:38:03; `NaoEntregue` com 3 reenvios | Cumprido |
@@ -50,6 +50,7 @@ A C2 é a execução que cumpre o critério aprovado; a C1 fica como referência
 | Dados (CR2, fictícios) | Criados no `setup`: 50 contas `carga-i087.<carimbo>.<n>@exemplo.pt` com palavras-passe ao acaso, cada uma Cuidador principal de 2 fichas (100 fichas), com 5 medicações por ficha. C1: 3 tomas por medicação (30 itens por lista, 1 Grave e 4 Leves por ficha). C2: 18 tomas Leves por medicação (180 itens por lista), uma por cada confirmação de 1 hora; no `teardown`, as 100 tomas que sobraram foram confirmadas, para não gerarem notificações de atraso na demonstração |
 | Limiares do k6 | `http_req_duration{op:lista_diaria}` p95 < 2000 ms; `http_req_duration{op:confirmar_toma}` p95 < 1000 ms; `erros_servidor` (5xx) = 0 |
 | Segredos | O resumo do k6 não inclui os tokens do `setup` (o `handleSummary` retira o `setup_data`) |
+| Execução em simultâneo | A C2 (22:19 a 23:19) correu ao mesmo tempo que os testes de resiliência R1 a R4 (secção 3, 22:22 a 23:20), no mesmo computador do grupo: o k6 e o ambiente local de ensaio partilharam o processador e a ligação, o que pode ter acrescentado tempo às medições do k6 (o servidor medido, a VM de demonstração, não foi afetado). Os tempos da C2 são, por isso, um limite superior; com p95 abaixo de 10% dos alvos, as conclusões não mudam |
 
 ### 2.3 Resultados
 
@@ -94,8 +95,8 @@ A Ana (Cuidadora principal) regista ocorrências numa ficha onde o Rui é Cuidad
 | Instante | Acontecimento |
 |---|---|
 | 22:23:00 | N1 registada com o SMTP desligado |
-| 22:23:05 | N1 no histórico do Rui (OP-51), com o e-mail `Pendente` (**RF-141**) |
 | 22:23:03 | 1.ª tentativa (ciclo do processo periódico): falha |
+| 22:23:05 | N1 no histórico do Rui (OP-51), com o e-mail `Pendente` (**RF-141**) |
 | 22:28:03, 22:33:03, 22:38:03 | 3 reenvios, de 5 em 5 minutos, todos falhados |
 | 22:38:15 | N1 `NaoEntregue` com 3 reenvios, também no histórico do Rui (**RF-118, RF-119**); o script liga o Mailpit |
 | 22:29:03 a 22:34:03 | N2 (registada às 22:29:01) falha a 1.ª tentativa e o 1.º reenvio |
