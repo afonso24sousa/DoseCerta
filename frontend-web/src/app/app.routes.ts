@@ -3,9 +3,6 @@ import { authGuard, visitanteGuard } from './core/guardas';
 import { InicioSessaoPage } from './features/conta/inicio-sessao.page';
 import { ShellComponent } from './layout/shell.component';
 
-const emConstrucao = () =>
-  import('./features/em-construcao/em-construcao.page').then((m) => m.EmConstrucaoPage);
-
 /**
  * Rotas do frontend web. E02 é carregada no pacote inicial (RNF-019); as restantes páginas com `loadComponent`. As
  * rotas autenticadas ficam dentro do `ShellComponent`, protegidas pelo `authGuard` (RF-017).
@@ -38,8 +35,8 @@ export const routes: Routes = [
       {
         path: 'hoje',
         title: 'Lista diária · DoseCerta',
-        data: { titulo: 'Lista diária' },
-        loadComponent: emConstrucao,
+        loadComponent: () =>
+          import('./features/lista-diaria/lista-diaria.page').then((m) => m.ListaDiariaPage),
       },
       {
         path: 'fichas',
