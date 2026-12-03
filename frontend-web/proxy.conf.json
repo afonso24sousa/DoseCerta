@@ -1,6 +1,6 @@
 {
   "/api": {
-    "target": "https://dosecerta.spaincentral.cloudapp.azure.com",
+    "target": "https://dosecerta.belgiumcentral.cloudapp.azure.com",
     "secure": true,
     "changeOrigin": true,
     "logLevel": "warn"

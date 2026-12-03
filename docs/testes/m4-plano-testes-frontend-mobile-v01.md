@@ -165,7 +165,7 @@ O Regulamento Interno do Grupo (secção 11.5) indica que os testes unitários e
 | Sistema | Windows, Linux ou macOS com Android SDK | `ubuntu-latest` (GitHub Actions) com aceleração do emulador `<a confirmar na I061>` | Dispositivo Android 12 ou superior com 4 GB de RAM (CR4) |
 | Flutter e Dart | Flutter 3 e Dart 3 `<versões exatas a confirmar no Regulamento Interno, secção 11.2>` | Igual | - |
 | Emulador | Android 12 (API 31) ou superior, com 4 GB de RAM | Igual, criado e destruído em cada execução | - |
-| Backend | Cliente HTTP falso; subconjunto contra o ambiente de demonstração | Cliente HTTP falso | Ambiente de demonstração (CR1), `https://dosecerta.spaincentral.cloudapp.azure.com` |
+| Backend | Cliente HTTP falso; subconjunto contra o ambiente de demonstração | Cliente HTTP falso | Ambiente de demonstração (CR1), `https://dosecerta.belgiumcentral.cloudapp.azure.com` |
 | Rede | Sem limitação | Sem rede externa nos cenários com cliente falso | Perfil CR3 (10/5 Mbit/s, 50 ms) nas medições de desempenho |
 | Testes de sistema | `integration_test` | Igual, com capturas das falhas como artefactos | - |
 | Análise estática e formatação | `flutter analyze --fatal-warnings`, `dart format` | Igual | - |

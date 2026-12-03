@@ -885,6 +885,9 @@ namespace DoseCerta.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasDefaultValueSql("NEWSEQUENTIALID()");
 
+                    b.Property<Guid>("CarimboSeguranca")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("CriadoEmUtc")
                         .HasColumnType("datetime2(0)")
                         .HasDefaultValueSql("SYSUTCDATETIME()");
