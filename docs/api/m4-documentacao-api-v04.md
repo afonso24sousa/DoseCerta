@@ -80,12 +80,15 @@ Todos os erros usam o mesmo corpo. O campo `campos` só existe nos erros de vali
 | 400 | Pedido inválido | Dados em falta ou inválidos (RNF-028) |
 | 401 | Não autenticado | Token em falta, expirado, alterado, terminado ou emitido antes da última alteração da palavra-passe; credenciais inválidas no início de sessão (RF-012, RF-016, RF-017) |
 | 403 | Acesso proibido | Papel insuficiente na ficha (RNF-004); palavra-passe atual incorreta em OP-06 |
-| 404 | Não encontrado | Recurso inexistente ou sem associação à ficha (RNF-005) |
-| 405 | Método não permitido | Tentativa de alterar ou eliminar ocorrências e notas, ou de confirmar compromissos (RF-087, RF-090, RF-091); ver secção 4 |
-| 409 | Conflito | A operação viola uma regra de negócio, incluindo a confirmação repetida (RF-105) |
+| 404 | Não encontrado | Recurso inexistente ou sem associação à ficha (RNF-005); caminho que não existe ou identificador que não tem o formato esperado (`RECURSO_NAO_ENCONTRADO`) |
+| 405 | Método não permitido | Tentativa de alterar ou eliminar ocorrências e notas, ou de confirmar compromissos (RF-087, RF-090, RF-091); ver secção 4. Em qualquer outro caminho, um método HTTP que ele não suporta dá `METODO_NAO_PERMITIDO` |
+| 409 | Conflito | A operação viola uma regra de negócio, incluindo a confirmação repetida (RF-105). Quando outra pessoa altera o mesmo registo entre a leitura e a gravação, a resposta é `CONFLITO_DE_VERSAO` (RNF-044), sem detalhes internos, e o utilizador deve atualizar o ecrã e repetir |
 | 413, 415 | Ficheiro inválido | Mais de 10 MB; formato diferente de PDF, JPG ou PNG (RNF-008) |
+| 415 | Tipo de conteúdo não suportado | O `Content-Type` do pedido não é aceite pelo caminho (por exemplo `application/xml`): `TIPO_DE_CONTEUDO_NAO_SUPORTADO`. Distingue-se de `FORMATO_NAO_SUPORTADO`, que é só para documentos |
 | 500 | Erro interno | Falha inesperada do servidor, não prevista pelas regras de negócio; o corpo é `{"codigo": "ERRO_INTERNO", "mensagem": "Ocorreu um erro inesperado. Tente novamente mais tarde."}`, sem detalhes internos, e a falha fica registada no servidor. Pode ocorrer em qualquer operação e não se repete nas tabelas de erros de cada endpoint |
 | 503 | Serviço indisponível | O ficheiro não pôde ser guardado ou lido (RF-023, RF-053, RF-124) |
+
+**Erros do pipeline.** Os pedidos recusados antes de chegarem a uma operação (caminho inexistente, identificador que não é GUID, método não suportado e `Content-Type` não aceite) usam o mesmo corpo comum, com os códigos `RECURSO_NAO_ENCONTRADO` (`404`), `METODO_NAO_PERMITIDO` (`405`) e `TIPO_DE_CONTEUDO_NAO_SUPORTADO` (`415`), e nunca devolvem o corpo `application/problem+json` por omissão do ASP.NET Core.
 
 **Datas nos parâmetros de consulta.** Os parâmetros de data (`de`, `ate` e `data`, em OP-32, OP-42, OP-45, OP-48, OP-49, OP-50 e OP-51) só aceitam `AAAA-MM-DD` de um dia que existe. Um valor noutro formato ou inexistente é recusado com `400` `VALIDACAO_INVALIDA`, com o nome do parâmetro em `campos` e a regra «Tem de ser uma data válida no formato AAAA-MM-DD.», antes da verificação da autorização e sem ser interpretado como outra data. Um valor vazio (`de=` ou `?de`) é recusado da mesma forma em OP-32, OP-42, OP-45, OP-48, OP-49 e OP-51; em OP-50, `data=` vazio conta como parâmetro omitido e devolve a lista do dia de hoje.
 

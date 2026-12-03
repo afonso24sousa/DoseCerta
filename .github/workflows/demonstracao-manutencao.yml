@@ -1,0 +1,146 @@
+# Manutenção do ambiente de demonstração (Issue I086): cópia de segurança e reposições, lançadas à mão
+# (workflow_dispatch) sobre a main, sem acesso SSH pessoal à VM. Usa a mesma ligação e os mesmos segredos
+# do backend-cd (environment "demonstracao") e corre os scripts de deploy/azure na VM:
+#   copia                   copia-seguranca.sh manual
+#   repor-versao-anterior   repor-versao-anterior.sh --confirmar
+#   repor-copia             repor-copia.sh <copia> --confirmar   (copia: nome da pasta ou «ultima»)
+# A cópia diária (03:30 UTC) corre no cron da VM, instalado pelo publicar.sh; este workflow não a substitui.
+# Descrição: docs/ci-cd/m4-copias-seguranca-reposicao-v01.md.
+name: demonstracao-manutencao
+
+on:
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: "Ação a executar na VM"
+        required: true
+        type: choice
+        options:
+          - listar-copias
+          - copia
+          - repor-versao-anterior
+          - repor-copia
+      copia:
+        description: "Só para repor-copia: nome da pasta da cópia (por exemplo 20261202T033000Z-diaria) ou «ultima»"
+        required: false
+        default: "ultima"
+      confirmar:
+        description: "Para as reposições: escrever CONFIRMAR (substituem a versão ou os dados atuais)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+# Nunca ao mesmo tempo que uma publicação.
+concurrency:
+  group: backend-cd
+  cancel-in-progress: false
+
+env:
+  DOMINIO: dosecerta.belgiumcentral.cloudapp.azure.com
+  UTILIZADOR_SSH: dosecerta
+  PASTA_APP: /srv/dosecerta/app
+
+jobs:
+  manutencao:
+    name: manutencao-demonstracao
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: github.ref == 'refs/heads/main'
+    environment:
+      name: demonstracao
+      url: https://dosecerta.belgiumcentral.cloudapp.azure.com
+
+    steps:
+      - name: Validar os parâmetros
+        env:
+          ACAO: ${{ inputs.acao }}
+          COPIA: ${{ inputs.copia }}
+          CONFIRMAR: ${{ inputs.confirmar }}
+        run: |
+          case "$ACAO" in
+            repor-versao-anterior | repor-copia)
+              if [ "$CONFIRMAR" != "CONFIRMAR" ]; then
+                echo "::error::A ação $ACAO substitui o que está em funcionamento: escreva CONFIRMAR no campo confirmar."
+                exit 1
+              fi ;;
+          esac
+          # O nome da cópia vai para a linha de comandos remota: só carateres de um nome de pasta de cópia.
+          if ! printf '%s' "$COPIA" | grep -Eq '^(ultima|[0-9]{8}T[0-9]{6}Z-[a-z-]+)$'; then
+            echo "::error::Nome de cópia inválido: $COPIA"
+            exit 1
+          fi
+
+      - name: Configurar o acesso SSH ao servidor
+        env:
+          SSH_CHAVE_PRIVADA: ${{ secrets.SSH_CHAVE_PRIVADA }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$SSH_CHAVE_PRIVADA" ] || [ -z "$SSH_KNOWN_HOSTS" ]; then
+            echo "::error::Faltam os GitHub Secrets SSH_CHAVE_PRIVADA ou SSH_KNOWN_HOSTS no environment demonstracao."
+            exit 1
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_CHAVE_PRIVADA" > ~/.ssh/id_publicacao
+          chmod 600 ~/.ssh/id_publicacao
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host demonstracao
+            HostName $DOMINIO
+            User $UTILIZADOR_SSH
+            IdentityFile ~/.ssh/id_publicacao
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+          EOF
+
+      - name: Executar a ação na VM
+        env:
+          ACAO: ${{ inputs.acao }}
+          COPIA: ${{ inputs.copia }}
+        run: |
+          PASTA="$PASTA_APP/deploy/azure"
+          case "$ACAO" in
+            listar-copias)         COMANDO="ls -1 /srv/dosecerta/copias; du -sh /srv/dosecerta/copias; crontab -l | grep copia-seguranca || true" ;;
+            copia)                 COMANDO="bash $PASTA/copia-seguranca.sh manual" ;;
+            repor-versao-anterior) COMANDO="bash $PASTA/repor-versao-anterior.sh --confirmar" ;;
+            repor-copia)           COMANDO="bash $PASTA/repor-copia.sh $COPIA --confirmar" ;;
+          esac
+          echo "Ação: $ACAO"
+          INICIO="$(date +%s)"
+          ssh demonstracao "$COMANDO"
+          echo "DURACAO=$(( $(date +%s) - INICIO ))" >> "$GITHUB_ENV"
+
+      - name: Esperar que /saude responda Saudavel (depois de uma reposição)
+        if: inputs.acao == 'repor-versao-anterior' || inputs.acao == 'repor-copia'
+        run: |
+          for TENTATIVA in $(seq 1 36); do
+            ESTADO="$(curl -s --max-time 10 "https://$DOMINIO/saude" | jq -r '.estado // empty' 2>/dev/null || true)"
+            if [ "$ESTADO" = "Saudavel" ]; then
+              echo "https://$DOMINIO/saude respondeu Saudavel (tentativa $TENTATIVA)."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::https://$DOMINIO/saude não respondeu Saudavel em 6 minutos."
+          exit 1
+
+      - name: Resumo
+        if: always()
+        env:
+          ACAO: ${{ inputs.acao }}
+          COPIA: ${{ inputs.copia }}
+          QUEM: ${{ github.actor }}
+        run: |
+          {
+            echo "## Manutenção do ambiente de demonstração"
+            echo ""
+            echo "- Ação: $ACAO"
+            echo "- Cópia: $COPIA"
+            echo "- Duração na VM: ${DURACAO:-?} s"
+            echo "- Lançada por: $QUEM"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Apagar a chave do runner
+        if: always()
+        run: rm -f ~/.ssh/id_publicacao
