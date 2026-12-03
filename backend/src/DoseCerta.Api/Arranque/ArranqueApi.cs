@@ -69,7 +69,13 @@ public static class ArranqueApi
                 o.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
                 o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
             });
-        servicos.Configure<ApiBehaviorOptions>(o => o.InvalidModelStateResponseFactory = RespostaValidacaoModelo.Criar);
+        servicos.Configure<ApiBehaviorOptions>(o =>
+        {
+            o.InvalidModelStateResponseFactory = RespostaValidacaoModelo.Criar;
+
+            // Sem isto o MVC devolve o seu próprio problem+json nos erros de cliente (por exemplo, 415).
+            o.SuppressMapClientErrors = true;
+        });
         servicos.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
         servicos.AddHealthChecks().AddCheck<VerificacaoBaseDados>("baseDados");
@@ -105,6 +111,9 @@ public static class ArranqueApi
         ArgumentNullException.ThrowIfNull(app);
 
         app.UseExceptionHandler();
+
+        // 404, 405 e 415 sem corpo passam a usar o corpo comum de erro (RNF-028).
+        app.UseStatusCodePages(RespostaEstadoHttp.EscreverAsync);
         app.UseHttpLogging();
 
         if (app.Environment.IsDevelopment())

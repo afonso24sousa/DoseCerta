@@ -80,13 +80,18 @@ Todos os erros usam o mesmo corpo. O campo `campos` só existe nos erros de vali
 | 400 | Pedido inválido | Dados em falta ou inválidos (RNF-028) |
 | 401 | Não autenticado | Token em falta, expirado, alterado, terminado ou emitido antes da última alteração da palavra-passe; credenciais inválidas no início de sessão (RF-012, RF-016, RF-017) |
 | 403 | Acesso proibido | Papel insuficiente na ficha (RNF-004); palavra-passe atual incorreta em OP-06 |
-| 404 | Não encontrado | Recurso inexistente ou sem associação à ficha (RNF-005) |
-| 405 | Método não permitido | Tentativa de alterar ou eliminar ocorrências e notas, ou de confirmar compromissos (RF-087, RF-090, RF-091); ver secção 4 |
-| 409 | Conflito | A operação viola uma regra de negócio, incluindo a confirmação repetida (RF-105) |
+| 404 | Não encontrado | Recurso inexistente ou sem associação à ficha (RNF-005); caminho que não existe ou identificador que não tem o formato esperado (`RECURSO_NAO_ENCONTRADO`) |
+| 405 | Método não permitido | Tentativa de alterar ou eliminar ocorrências e notas, ou de confirmar compromissos (RF-087, RF-090, RF-091); ver secção 4. Em qualquer outro caminho, um método HTTP que ele não suporta dá `METODO_NAO_PERMITIDO` |
+| 409 | Conflito | A operação viola uma regra de negócio, incluindo a confirmação repetida (RF-105). Quando outra pessoa altera o mesmo registo entre a leitura e a gravação, a resposta é `CONFLITO_DE_VERSAO` (RNF-044), sem detalhes internos, e o utilizador deve atualizar o ecrã e repetir |
 | 413, 415 | Ficheiro inválido | Mais de 10 MB; formato diferente de PDF, JPG ou PNG (RNF-008) |
+| 415 | Tipo de conteúdo não suportado | O `Content-Type` do pedido não é aceite pelo caminho (por exemplo `application/xml`): `TIPO_DE_CONTEUDO_NAO_SUPORTADO`. Distingue-se de `FORMATO_NAO_SUPORTADO`, que é só para documentos |
 | 429 | Demasiados pedidos | Limite de tentativas falhadas de início de sessão excedido (OP-02); inclui o cabeçalho `Retry-After` |
 | 500 | Erro interno | Falha inesperada do servidor, não prevista pelas regras de negócio; o corpo é `{"codigo": "ERRO_INTERNO", "mensagem": "Ocorreu um erro inesperado. Tente novamente mais tarde."}`, sem detalhes internos, e a falha fica registada no servidor. Pode ocorrer em qualquer operação e não se repete nas tabelas de erros de cada endpoint |
 | 503 | Serviço indisponível | O ficheiro não pôde ser guardado ou lido (RF-023, RF-053, RF-124) |
+
+**Erros do pipeline.** Os pedidos recusados antes de chegarem a uma operação (caminho inexistente, identificador que não é GUID, método não suportado e `Content-Type` não aceite) usam o mesmo corpo comum, com os códigos `RECURSO_NAO_ENCONTRADO` (`404`), `METODO_NAO_PERMITIDO` (`405`) e `TIPO_DE_CONTEUDO_NAO_SUPORTADO` (`415`), e nunca devolvem o corpo `application/problem+json` por omissão do ASP.NET Core.
+
+**Datas nos parâmetros de consulta.** Os parâmetros de data (`de`, `ate` e `data`, em OP-32, OP-42, OP-45, OP-48, OP-49, OP-50 e OP-51) só aceitam `AAAA-MM-DD` de um dia que existe. Um valor noutro formato ou inexistente é recusado com `400` `VALIDACAO_INVALIDA`, com o nome do parâmetro em `campos` e a regra «Tem de ser uma data válida no formato AAAA-MM-DD.», antes da verificação da autorização e sem ser interpretado como outra data. Um valor vazio (`de=` ou `?de`) é recusado da mesma forma em OP-32, OP-42, OP-45, OP-48, OP-49 e OP-51; em OP-50, `data=` vazio conta como parâmetro omitido e devolve a lista do dia de hoje.
 
 **Corpo ilegível.** Um corpo JSON que não pode ser lido (sintaxe inválida, corpo em falta ou valor com o tipo errado, por exemplo texto num campo numérico ou uma data mal formada) é recusado com `400` `VALIDACAO_INVALIDA` antes de qualquer outra verificação da operação; `campos` indica `corpo` quando o JSON é ilegível ou o nome do campo com o tipo errado. Um pedido HTTP mal formado também recebe `400` `VALIDACAO_INVALIDA`, com a mensagem «O pedido é inválido.».
 
@@ -1439,7 +1444,7 @@ Ao registar, o servidor gera as tomas previstas, todas no estado `Pendente` (RF-
 | Requisitos | RF-057, RF-063, RF-065, RF-066, RF-067, RF-068 |
 | Casos de uso | UC-20, UC-22, UC-35 |
 
-**Parâmetros e notas:** Query: `de` e `ate` (datas `AAAA-MM-DD`, obrigatórias, em hora de Lisboa; `ate` inclui o dia inteiro e o intervalo tem no máximo 31 dias, contando os dois extremos); opcionais `estado` (`Pendente`, `Confirmada`, `ConfirmadaComAtraso` ou `NaoConfirmada`) e `tratamentoId`. Disponível para Cuidadores e Familiares associados (RF-063). Cada toma indica a data e a hora previstas, o medicamento, a dose e o estado e, nas confirmadas, quem confirmou e quando (RF-063, RF-065). As tomas vêm ordenadas pela hora prevista. Os parâmetros são validados antes da autorização: `de` em falta dá erro no campo `de`; `ate` em falta, anterior a `de` ou a mais de 31 dias dá erro no campo `ate`. `confirmadaPor.nome` é o nome atual da conta de quem confirmou.
+**Parâmetros e notas:** Query: `de` e `ate` (datas `AAAA-MM-DD`, obrigatórias, em hora de Lisboa; `ate` inclui o dia inteiro e o intervalo tem no máximo 31 dias, contando os dois extremos); opcionais `estado` (`Pendente`, `Confirmada`, `ConfirmadaComAtraso` ou `NaoConfirmada`) e `tratamentoId`. Disponível para Cuidadores e Familiares associados (RF-063). Cada toma indica a data e a hora previstas, o medicamento, a dose e o estado e, nas confirmadas, quem confirmou e quando (RF-063, RF-065). As tomas vêm ordenadas pela hora prevista. Os parâmetros são validados antes da autorização: `de` em falta dá erro no campo `de`; `ate` em falta, anterior a `de` ou a mais de 31 dias dá erro no campo `ate`. Uma data noutro formato (por exemplo `10-03-2027`) ou inexistente (por exemplo `2027-02-30`) dá `400` `VALIDACAO_INVALIDA` no campo da data, sem ser interpretada. `confirmadaPor.nome` é o nome atual da conta de quem confirmou.
 
 Uma toma nasce `Pendente` e mantém-se `Pendente` mesmo depois de terminada a tolerância do seu grau; passa a `NaoConfirmada` 24 horas depois da hora prevista, se continuar sem confirmação (RF-066, RF-068).
 
@@ -1651,7 +1656,7 @@ A funcionalidade F007 é retirada do âmbito pela alteração autorizada de âmb
 | Requisitos | RF-080, RF-116 |
 | Casos de uso | UC-25, UC-26 |
 
-**Parâmetros e notas:** Query opcional: `de` e `ate` (datas `AAAA-MM-DD` em hora de Lisboa, aplicadas a `dataHora`; `ate` inclui o dia inteiro). `ate` anterior a `de` dá `400`, verificado antes da autorização. Os compromissos vêm ordenados por `dataHora`. Disponível para Cuidadores e Familiares associados, também numa ficha arquivada. Cada compromisso indica a data, a hora, o local, o motivo e a antecedência de aviso (RF-080, RF-116).
+**Parâmetros e notas:** Query opcional: `de` e `ate` (datas `AAAA-MM-DD` em hora de Lisboa, aplicadas a `dataHora`; `ate` inclui o dia inteiro). `ate` anterior a `de` dá `400`, verificado antes da autorização. Uma data noutro formato (por exemplo `10-03-2027`) ou inexistente (por exemplo `2027-02-30`) dá `400` `VALIDACAO_INVALIDA` no campo da data, sem ser interpretada. Os compromissos vêm ordenados por `dataHora`. Disponível para Cuidadores e Familiares associados, também numa ficha arquivada. Cada compromisso indica a data, a hora, o local, o motivo e a antecedência de aviso (RF-080, RF-116).
 
 **Resposta de sucesso:** `200`
 
@@ -1758,7 +1763,7 @@ A funcionalidade F007 é retirada do âmbito pela alteração autorizada de âmb
 | Requisitos | RF-083, RF-084, RF-085, RF-086, RF-087, RF-088, RF-089, RNF-012, RNF-047 |
 | Casos de uso | UC-26 |
 
-**Parâmetros e notas:** Query obrigatória: `vista=dia|semana|mes` (sem distinção entre maiúsculas e minúsculas) e `data` (`AAAA-MM-DD`). A vista `dia` devolve os eventos desse dia ordenados por hora (RF-084); `semana` devolve os eventos da semana de segunda-feira a domingo que contém a data (RF-085); `mes` devolve os eventos do mês que contém a data (RF-086). Os limites do dia, da semana e do mês seguem a hora de Lisboa (RNF-047).
+**Parâmetros e notas:** Query obrigatória: `vista=dia|semana|mes` (sem distinção entre maiúsculas e minúsculas) e `data` (`AAAA-MM-DD`; outro formato ou um dia que não existe dá `400` `VALIDACAO_INVALIDA` no campo `data`). A vista `dia` devolve os eventos desse dia ordenados por hora (RF-084); `semana` devolve os eventos da semana de segunda-feira a domingo que contém a data (RF-085); `mes` devolve os eventos do mês que contém a data (RF-086). Os limites do dia, da semana e do mês seguem a hora de Lisboa (RNF-047).
 
 Reúne os compromissos e as tomas previstas das fichas ativas em que o Utilizador é Cuidador ou Familiar; as fichas arquivadas não aparecem e, sem fichas associadas, a lista é vazia (RF-083). Cada evento indica o nome do utente da ficha (`nomeFicha`; RF-089). `tipo` é `Toma` ou `Compromisso`. `titulo` é «Medicamento Dose» nas tomas e o motivo nos compromissos. `estado` só existe nas tomas. `confirmavel` é `true` nas tomas `Pendente` das fichas em que o Utilizador é Cuidador e `false` nos compromissos, que nunca são confirmáveis (RF-087), e nos restantes casos; a janela de confirmação é verificada por OP-33. Os eventos vêm ordenados por `inicio`, depois por `nomeFicha`, pelo tipo (primeiro as tomas) e pelo identificador. As tomas não se alteram a partir da agenda, só no registo do tratamento (OP-30; RF-088).
 
@@ -1907,7 +1912,7 @@ Os compromissos aparecem na data registada, sem limite. As tomas só existem na 
 | Requisitos | RF-092, RF-093, RF-094 |
 | Casos de uso | UC-29 |
 
-**Parâmetros e notas:** Da mais recente para a mais antiga, pelo momento do registo (`criadaEm`). Query: `tipo` obrigatório (`Ocorrencia` ou `Nota`); `de` e `ate` opcionais (datas `AAAA-MM-DD` em hora de Lisboa, aplicadas a esse momento; `ate` inclui o dia inteiro). `tipo` em falta ou inválido dá `400` antes de qualquer outra verificação; `ate` anterior a `de` dá `400` depois da autorização. `autor.nome` é o nome atual da conta do autor. Disponível para Cuidadores e Familiares associados (RF-094). Cada ocorrência indica o autor, a data e hora em que aconteceu e a data e hora do registo (RF-092).
+**Parâmetros e notas:** Da mais recente para a mais antiga, pelo momento do registo (`criadaEm`). Query: `tipo` obrigatório (`Ocorrencia` ou `Nota`); `de` e `ate` opcionais (datas `AAAA-MM-DD` em hora de Lisboa, aplicadas a esse momento; `ate` inclui o dia inteiro). `tipo` em falta ou inválido dá `400` antes de qualquer outra verificação; `ate` anterior a `de` dá `400` depois da autorização. Uma data noutro formato (por exemplo `10-03-2027`) ou inexistente (por exemplo `2027-02-30`) dá `400` `VALIDACAO_INVALIDA` no campo da data, sem ser interpretada. `autor.nome` é o nome atual da conta do autor. Disponível para Cuidadores e Familiares associados (RF-094). Cada ocorrência indica o autor, a data e hora em que aconteceu e a data e hora do registo (RF-092).
 
 **Resposta de sucesso:** `200`
 
@@ -1947,7 +1952,7 @@ Os compromissos aparecem na data registada, sem limite. As tomas só existem na 
 | Requisitos | RF-091, RF-092, RF-093, RF-095 |
 | Casos de uso | UC-29 |
 
-**Parâmetros e notas:** Da mais recente para a mais antiga, pelo momento do registo (`criadaEm`). Query: `tipo` obrigatório (`Ocorrencia` ou `Nota`); `de` e `ate` opcionais (datas `AAAA-MM-DD` em hora de Lisboa, aplicadas a esse momento; `ate` inclui o dia inteiro). `tipo` em falta ou inválido dá `400` antes de qualquer outra verificação; `ate` anterior a `de` dá `400` depois da autorização. `autor.nome` é o nome atual da conta do autor. As notas são dirigidas aos Cuidadores (DA, F009): um Familiar associado recebe `403` (RF-095). Os Cuidadores veem as notas dos outros Cuidadores quando abrem ou atualizam o ecrã (RF-093).
+**Parâmetros e notas:** Da mais recente para a mais antiga, pelo momento do registo (`criadaEm`). Query: `tipo` obrigatório (`Ocorrencia` ou `Nota`); `de` e `ate` opcionais (datas `AAAA-MM-DD` em hora de Lisboa, aplicadas a esse momento; `ate` inclui o dia inteiro). `tipo` em falta ou inválido dá `400` antes de qualquer outra verificação; `ate` anterior a `de` dá `400` depois da autorização. Uma data noutro formato (por exemplo `10-03-2027`) ou inexistente (por exemplo `2027-02-30`) dá `400` `VALIDACAO_INVALIDA` no campo da data, sem ser interpretada. `autor.nome` é o nome atual da conta do autor. As notas são dirigidas aos Cuidadores (DA, F009): um Familiar associado recebe `403` (RF-095). Os Cuidadores veem as notas dos outros Cuidadores quando abrem ou atualizam o ecrã (RF-093).
 
 **Resposta de sucesso:** `200`
 
@@ -1990,7 +1995,7 @@ Os compromissos aparecem na data registada, sem limite. As tomas só existem na 
 | Requisitos | RF-087, RF-100, RF-101, RF-102, RF-104, RNF-010, RNF-047 |
 | Casos de uso | UC-30 |
 
-**Parâmetros e notas:** Query opcional: `data` (só `AAAA-MM-DD`; por omissão, o dia de hoje na hora de Lisboa, RNF-047). Sem fichas ativas em que o Utilizador seja Cuidador, a resposta é `200` com a lista vazia. Reúne, numa só consulta, as tomas e os compromissos do dia das fichas ativas em que o Utilizador é Cuidador (RF-100). As fichas arquivadas e as fichas em que o Utilizador é apenas Familiar não aparecem. Quando a data é a de hoje, a lista inclui também as tomas do dia anterior que continuam `Pendente` (RF-100); para outras datas, não. Cada item indica o nome do utente da ficha (`nomeFicha`; RF-101).
+**Parâmetros e notas:** Query opcional: `data` (só `AAAA-MM-DD`; por omissão, ou com `data=` vazio, o dia de hoje na hora de Lisboa, RNF-047). Sem fichas ativas em que o Utilizador seja Cuidador, a resposta é `200` com a lista vazia. Reúne, numa só consulta, as tomas e os compromissos do dia das fichas ativas em que o Utilizador é Cuidador (RF-100). As fichas arquivadas e as fichas em que o Utilizador é apenas Familiar não aparecem. Quando a data é a de hoje, a lista inclui também as tomas do dia anterior que continuam `Pendente` (RF-100); para outras datas, não. Cada item indica o nome do utente da ficha (`nomeFicha`; RF-101).
 
 As tomas confirmam-se diretamente a partir da lista com OP-33, sem abrir a ficha (RF-102). Uma confirmação feita por outro Cuidador aparece como realizada, com o autor e o momento, quando a lista é aberta ou atualizada (RF-104). Os compromissos são apenas de consulta: `confirmavel` é `false` e não existe forma de os confirmar (RF-087).
 
@@ -2054,7 +2059,7 @@ As tomas confirmam-se diretamente a partir da lista com OP-33, sem abrir a ficha
 | Requisitos | RF-041, RF-110, RF-111, RF-112, RF-113, RF-115, RF-117, RF-118, RF-119, RF-140, RF-141 |
 | Casos de uso | UC-34 |
 
-**Parâmetros e notas:** Devolve as notificações recebidas pelo Utilizador autenticado, da mais recente para a mais antiga, e nunca as destinadas a outros Utilizadores (RF-140). Query opcional: `de` e `ate` (datas `AAAA-MM-DD` em hora de Lisboa, aplicadas a `criadaEm`; `ate` inclui o dia inteiro); `ate` anterior a `de` dá `400`, verificado antes de qualquer consulta. O histórico é atualizado quando o Utilizador abre ou atualiza o ecrã, sem notificações push (RF-140).
+**Parâmetros e notas:** Devolve as notificações recebidas pelo Utilizador autenticado, da mais recente para a mais antiga, e nunca as destinadas a outros Utilizadores (RF-140). Query opcional: `de` e `ate` (datas `AAAA-MM-DD` em hora de Lisboa, aplicadas a `criadaEm`; `ate` inclui o dia inteiro); `ate` anterior a `de` dá `400`, verificado antes de qualquer consulta. Uma data noutro formato (por exemplo `10-03-2027`) ou inexistente (por exemplo `2027-02-30`) dá `400` `VALIDACAO_INVALIDA` no campo da data, sem ser interpretada. O histórico é atualizado quando o Utilizador abre ou atualiza o ecrã, sem notificações push (RF-140).
 
 `tipo` é `ConviteRecebido` (RF-041), `TomaEmAtraso` (RF-110, RF-111, RF-112), `TomaGraveFamiliares` (RF-113), `NovaOcorrencia` (RF-115) ou `ProximoCompromisso` (RF-117). Cada notificação indica a ficha (`nomeFicha`); `medicamento` e `previstaEm` só têm valor nas notificações de tomas (`TomaEmAtraso` e `TomaGraveFamiliares`) e são `null` nas restantes. A mensagem de `ProximoCompromisso` indica o nome do utente, o motivo, o local, a data e a hora de Lisboa, por exemplo «Compromisso de Maria Fictícia Santos: Consulta de cardiologia, em Centro de Saúde Fictício, a 12/11/2026 às 10:30.»; se não couber nos 400 caracteres, o motivo e depois o local são encurtados e terminam em «…». As notificações vêm ordenadas por `criadaEm`, da mais recente para a mais antiga. A notificação na aplicação existe sempre, mesmo que o e-mail falhe (RF-141). O campo `email` indica `Enviado`, `Pendente` (ainda não enviado ou com reenvio em curso, RF-118) ou `NaoEntregue`, quando as 3 tentativas de reenvio falharam (RF-119).
 

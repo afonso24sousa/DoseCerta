@@ -3,6 +3,7 @@
 using System.Text.Json;
 using DoseCerta.Api.Contratos.Tomas;
 using DoseCerta.Api.Erros;
+using DoseCerta.Application.Abstracoes;
 using DoseCerta.Domain.Comum;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -46,6 +47,9 @@ public class FiltroDeErrosTestes
     [InlineData(CodigosErro.DocumentoNaoGuardado, 503)]
     [InlineData(CodigosErro.DocumentoIndisponivel, 503)]
     [InlineData(CodigosErro.ErroInterno, 500)]
+    [InlineData(CodigosErro.ConflitoDeVersao, 409)]
+    [InlineData(CodigosErro.MetodoNaoPermitido, 405)]
+    [InlineData(CodigosErro.TipoDeConteudoNaoSuportado, 415)]
     public void EstadoHttpCorrespondeAoContrato(string codigo, int estado)
     {
         Assert.Equal(estado, FiltroDeErros.EstadoHttp(codigo));
@@ -99,6 +103,24 @@ public class FiltroDeErrosTestes
         Assert.Equal(TimeSpan.FromHours(1), corpo.Confirmacao.ConfirmadaEm.Offset);
         Assert.Contains("\"confirmacao\"", JsonSerializer.Serialize(corpo, opcoes), StringComparison.Ordinal);
         Assert.DoesNotContain("confirmacao", JsonSerializer.Serialize(outro, opcoes), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// US-I082-02 e US-I082-03: um conflito de versão dá 409 <c>CONFLITO_DE_VERSAO</c> com uma mensagem fixa,
+    /// sem o texto da exceção nem da sua causa.
+    /// </summary>
+    [Fact]
+    public void ConverterConflitoDeVersaoDa409SemDetalhesInternos()
+    {
+        var causa = new InvalidOperationException("detalhe interno da base de dados");
+        var erro = new ConflitoDeVersaoException("detalhe interno da exceção", causa);
+
+        var (estado, corpo) = FiltroDeErros.Converter(erro);
+
+        Assert.Equal(409, estado);
+        Assert.Equal(CodigosErro.ConflitoDeVersao, corpo.Codigo);
+        Assert.DoesNotContain("detalhe interno", corpo.Mensagem, StringComparison.Ordinal);
+        Assert.Null(corpo.Campos);
     }
 
     /// <summary>
