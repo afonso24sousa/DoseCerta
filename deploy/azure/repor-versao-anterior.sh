@@ -24,7 +24,9 @@ if ! docker image inspect "$IMAGEM:anterior" >/dev/null 2>&1; then
   exit 1
 fi
 
-ATUAL="$(docker compose images -q api 2>/dev/null | head -n 1)"
+# shellcheck source=imagem-api.sh
+. ./imagem-api.sh
+ATUAL="$(imagem_api_em_funcionamento)"
 ANTERIOR="$(docker image inspect -f '{{.Id}}' "$IMAGEM:anterior")"
 echo "Imagem em funcionamento: ${ATUAL:-nenhuma}"
 echo "Versão anterior:         $ANTERIOR"
