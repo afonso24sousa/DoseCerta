@@ -1,5 +1,6 @@
 // Copyright (c) Grupo G07 - DoseCerta. Todos os direitos reservados.
 
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using DoseCerta.Api.Erros;
@@ -7,6 +8,7 @@ using DoseCerta.Api.Processos;
 using DoseCerta.Api.Saude;
 using DoseCerta.Api.Seguranca;
 using DoseCerta.Application;
+using DoseCerta.Domain.Comum;
 using DoseCerta.Infrastructure;
 using DoseCerta.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -16,6 +18,7 @@ using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Options;
 using Microsoft.OpenApi.Models;
 
 namespace DoseCerta.Api.Arranque;
@@ -56,6 +59,10 @@ public static class ArranqueApi
         servicos.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         servicos.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
+        // Limite das tentativas falhadas de início de sessão (OP-02) por IP e e-mail; os valores vêm da configuração.
+        servicos.Configure<OpcoesLimiteInicioSessao>(builder.Configuration.GetSection(OpcoesLimiteInicioSessao.Seccao));
+        servicos.AddSingleton<LimitadorInicioSessao>();
 
         servicos.AddExceptionHandler<FiltroDeErros>();
         servicos.AddProblemDetails();

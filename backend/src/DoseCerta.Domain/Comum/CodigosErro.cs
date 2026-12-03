@@ -183,6 +183,11 @@ public static class CodigosErro
     public const string RegistoImutavel = "REGISTO_IMUTAVEL";
 
     /// <summary>
+    /// Demasiados pedidos de início de sessão num intervalo curto (429, OP-02).
+    /// </summary>
+    public const string DemasiadasTentativas = "DEMASIADAS_TENTATIVAS";
+
+    /// <summary>
     /// O registo foi alterado por outra pessoa entre a leitura e a gravação (409, RNF-044).
     /// </summary>
     public const string ConflitoDeVersao = "CONFLITO_DE_VERSAO";

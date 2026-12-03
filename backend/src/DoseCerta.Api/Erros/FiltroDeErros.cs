@@ -53,6 +53,7 @@ public sealed partial class FiltroDeErros : IExceptionHandler
         [CodigosErro.DocumentoIndisponivel] = StatusCodes.Status503ServiceUnavailable,
         [CodigosErro.ErroInterno] = StatusCodes.Status500InternalServerError,
         [CodigosErro.RegistoImutavel] = StatusCodes.Status405MethodNotAllowed,
+        [CodigosErro.DemasiadasTentativas] = StatusCodes.Status429TooManyRequests,
         [CodigosErro.ConflitoDeVersao] = StatusCodes.Status409Conflict,
         [CodigosErro.MetodoNaoPermitido] = StatusCodes.Status405MethodNotAllowed,
         [CodigosErro.TipoDeConteudoNaoSuportado] = StatusCodes.Status415UnsupportedMediaType,
